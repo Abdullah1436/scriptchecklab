@@ -445,7 +445,7 @@
           ? `Listen to this audio carefully and transcribe it word-for-word. ${langInstruction} with proper punctuation and clean paragraphs. Return ONLY the transcript without any extra commentary.`
           : `Listen to this audio carefully and verify the following draft transcript. Correct all wrong words, missing words, spelling errors, and punctuation strictly matching what is spoken in the audio. ${langInstruction}. Return ONLY the corrected script.\n\nDraft transcript:\n${textEl.value}`;
 
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
