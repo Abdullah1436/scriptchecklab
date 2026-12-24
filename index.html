@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScriptCheckLab - Audio-to-Script, TTS & Script Verification</title>
+  <title>ScriptCheckLab - Audio-to-Script, TTS & Auto Script Verification</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#4f46e5" />
   <style>
@@ -20,7 +20,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; }
-    .container { max-width: 900px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .brand h1 { font-size: 1.5rem; color: var(--primary); }
     .brand p { font-size: 0.85rem; color: var(--muted); }
@@ -43,20 +43,31 @@
     .panel .desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
     .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
     select, input[type="file"] { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; background: #fff; }
-    textarea { width: 100%; min-height: 220px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1rem; resize: vertical; margin-bottom: 10px; line-height: 1.7; }
-    textarea.rtl { direction: rtl; text-align: right; }
-    .stats { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+    textarea { width: 100%; min-height: 200px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1rem; resize: vertical; margin-bottom: 6px; line-height: 1.7; }
+    textarea.rtl, .diff-output.rtl { direction: rtl; text-align: right; }
+    .stats { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .tip { margin-top: 14px; font-size: 0.82rem; color: var(--muted); background: #f1f5f9; padding: 10px; border-radius: 8px; }
-    /* Audio Player Box for Script Verification */
-    .audio-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    /* Audio Player Box */
+    .audio-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
     .audio-box label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
     audio { width: 100%; margin: 10px 0; }
     .speed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
     .speed-controls span { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-right: 4px; }
     .speed-btn { padding: 5px 10px; font-size: 0.82rem; }
+    /* 2-Box Auto Compare */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+    .compare-col label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; }
+    .diff-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 14px; display: none; }
+    .diff-stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .stat-acc { color: var(--primary); }
+    .stat-miss { color: #b91c1c; }
+    .stat-extra { color: #15803d; }
+    .diff-output { line-height: 2; font-size: 1rem; white-space: pre-wrap; word-wrap: break-word; }
+    .word-miss { background: #fee2e2; color: #991b1b; text-decoration: line-through; padding: 1px 4px; border-radius: 4px; margin: 0 2px; }
+    .word-extra { background: #dcfce7; color: #166534; text-decoration: underline; padding: 1px 4px; border-radius: 4px; margin: 0 2px; }
     footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
-    @media (max-width: 600px) { .tabs { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { .tabs, .compare-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -64,7 +75,7 @@
     <header>
       <div class="brand">
         <h1>ScriptCheckLab</h1>
-        <p>Audio-to-Script • Text-to-Speech • Script Verification</p>
+        <p>Audio-to-Script • Text-to-Speech • Auto Script Verification</p>
       </div>
       <div class="header-actions">
         <span id="statusBadge" class="badge">Online</span>
@@ -102,9 +113,9 @@
         <button type="button" onclick="copyText('sttOutput')">Copy</button>
         <button type="button" onclick="downloadTxt('sttOutput', 'scriptchecklab-transcript.txt')">Download .TXT</button>
         <button type="button" onclick="sendTo('sttOutput', 'ttsInput', 'tts')">Send to Audio →</button>
-        <button type="button" onclick="sendTo('sttOutput', 'verifyInput', 'verify')">Send to Verify →</button>
+        <button type="button" onclick="sendTo('sttOutput', 'verifySpoken', 'verify')">Send to Verify (Transcribed) →</button>
       </div>
-      <div class="tip">Tip: Live speech recognition works best online in Google Chrome or Microsoft Edge. Script-to-Audio and Script Verification (with MP3 Player) work 100% offline anytime!</div>
+      <div class="tip">Tip: Live speech recognition works best online in Google Chrome or Microsoft Edge. Script-to-Audio and Script Verification work 100% offline anytime!</div>
     </section>
 
     <!-- Tab 2: Script to Audio -->
@@ -124,19 +135,19 @@
       <div class="stats" id="ttsStats">0 words • 0 characters</div>
       <div class="actions">
         <button type="button" onclick="copyText('ttsInput')">Copy</button>
-        <button type="button" onclick="sendTo('ttsInput', 'verifyInput', 'verify')">Send to Verify →</button>
+        <button type="button" onclick="sendTo('ttsInput', 'verifyOrig', 'verify')">Send to Verify (Original) →</button>
       </div>
     </section>
 
-    <!-- Tab 3: Verify Script + MP3/WAV Audio Player -->
+    <!-- Tab 3: Verify Script (MP3 Player + 2-Box Auto Compare) -->
     <section id="tab-verify" class="panel">
-      <h2>Verify Script (with Offline Audio Player)</h2>
-      <p class="desc">Upload an MP3, WAV, or M4A audio file to listen while checking and editing your script. Adjust playback speed from 0.5x to 2x.</p>
+      <h2>Verify Script (Offline Audio Player + Auto Compare)</h2>
+      <p class="desc">Upload an audio file to listen while automatically comparing your Original Script against the Transcribed Script.</p>
 
       <div class="audio-box">
         <label for="audioFileInput">Upload Audio File (MP3 / WAV / M4A / OGG) — 100% Local & Private:</label>
         <input id="audioFileInput" type="file" accept="audio/*" />
-        <div id="audioFileName" style="font-size:0.82rem;color:var(--muted);margin-top:6px;">No audio file selected yet.</div>
+        <div id="audioFileName" style="font-size:0.82rem;color:var(--muted);margin-top:6px;">No audio file selected yet. Shortcuts: <strong>Ctrl+Space</strong> (Play/Pause), <strong>Alt+Left/Right</strong> (-5s / +5s)</div>
         <audio id="verifyPlayer" controls></audio>
         <div class="speed-controls">
           <span>Controls:</span>
@@ -153,13 +164,34 @@
         </div>
       </div>
 
-      <textarea id="verifyInput" placeholder="Paste your script here to verify it alongside your uploaded audio..."></textarea>
-      <div class="stats" id="verifyStats">0 words • 0 characters</div>
+      <div class="compare-grid">
+        <div class="compare-col">
+          <label for="verifyOrig">Box 1: Original / Expected Script</label>
+          <textarea id="verifyOrig" placeholder="Paste your original/reference script here..."></textarea>
+          <div class="stats" id="verifyOrigStats">0 words • 0 characters</div>
+        </div>
+        <div class="compare-col">
+          <label for="verifySpoken">Box 2: Spoken / Transcribed Script (Buzz / TurboScribe)</label>
+          <textarea id="verifySpoken" placeholder="Paste the transcribed text from Buzz or TurboScribe here..."></textarea>
+          <div class="stats" id="verifySpokenStats">0 words • 0 characters</div>
+        </div>
+      </div>
+
       <div class="actions">
-        <button type="button" onclick="copyText('verifyInput')">Copy</button>
-        <button type="button" onclick="downloadTxt('verifyInput', 'scriptchecklab-verified.txt')">Download .TXT</button>
-        <button type="button" onclick="cleanSpaces()">Clean Extra Spaces</button>
-        <button type="button" onclick="clearVerify()">Clear</button>
+        <button type="button" class="primary" onclick="compareScripts()">Auto Compare &amp; Highlight Mistakes</button>
+        <button type="button" onclick="copyText('verifyOrig')">Copy Original</button>
+        <button type="button" onclick="downloadTxt('verifyOrig', 'scriptchecklab-original.txt')">Download .TXT</button>
+        <button type="button" onclick="cleanVerifySpaces()">Clean Extra Spaces</button>
+        <button type="button" onclick="clearVerify()">Clear Both</button>
+      </div>
+
+      <div id="diffCard" class="diff-card">
+        <div class="diff-stats">
+          <span class="stat-acc" id="accPct">Accuracy: 0%</span>
+          <span class="stat-miss" id="missCount">Missing: 0 words</span>
+          <span class="stat-extra" id="extraCount">Extra / Changed: 0 words</span>
+        </div>
+        <div id="diffOutput" class="diff-output"></div>
       </div>
     </section>
 
@@ -203,7 +235,7 @@
     const rtlBtn = document.getElementById('rtlToggle');
     function applyRTL() {
       rtlBtn.textContent = 'RTL: ' + (isRTL ? 'ON' : 'OFF');
-      document.querySelectorAll('textarea').forEach(ta => ta.classList.toggle('rtl', isRTL));
+      document.querySelectorAll('textarea, .diff-output').forEach(el => el.classList.toggle('rtl', isRTL));
     }
     rtlBtn.addEventListener('click', () => {
       isRTL = !isRTL;
@@ -229,12 +261,12 @@
     }
     const updStt = bindBox('sttOutput', 'sttStats');
     const updTts = bindBox('ttsInput', 'ttsStats');
-    const updVerify = bindBox('verifyInput', 'verifyStats');
+    const updOrig = bindBox('verifyOrig', 'verifyOrigStats');
+    const updSpoken = bindBox('verifySpoken', 'verifySpokenStats');
 
     // Helpers
     function copyText(id) {
-      const el = document.getElementById(id);
-      navigator.clipboard.writeText(el.value).then(() => alert('Copied to clipboard!'));
+      navigator.clipboard.writeText(document.getElementById(id).value).then(() => alert('Copied to clipboard!'));
     }
     function downloadTxt(id, filename) {
       const blob = new Blob([document.getElementById(id).value], { type: 'text/plain;charset=utf-8' });
@@ -248,15 +280,19 @@
       document.getElementById(toId).dispatchEvent(new Event('input'));
       document.querySelector(`.tab-btn[data-tab="${tabName}"]`).click();
     }
-    function cleanSpaces() {
-      const el = document.getElementById('verifyInput');
-      el.value = el.value.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-      updVerify();
+    function cleanVerifySpaces() {
+      ['verifyOrig', 'verifySpoken'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = el.value.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+        el.dispatchEvent(new Event('input'));
+      });
     }
     function clearVerify() {
-      if (confirm('Clear the verification script box?')) {
-        document.getElementById('verifyInput').value = '';
-        updVerify();
+      if (confirm('Clear both Original and Transcribed boxes?')) {
+        document.getElementById('verifyOrig').value = '';
+        document.getElementById('verifySpoken').value = '';
+        updOrig(); updSpoken();
+        document.getElementById('diffCard').style.display = 'none';
       }
     }
 
@@ -329,10 +365,11 @@
       audioName.textContent = `Loaded: ${file.name}`;
     });
 
-    document.getElementById('playPauseBtn').addEventListener('click', () => {
+    function togglePlay() {
       if (!audioPlayer.src) { alert('Please upload an MP3/WAV audio file first.'); return; }
       if (audioPlayer.paused) audioPlayer.play(); else audioPlayer.pause();
-    });
+    }
+    document.getElementById('playPauseBtn').addEventListener('click', togglePlay);
     document.getElementById('seekBackBtn').addEventListener('click', () => { audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - 5); });
     document.getElementById('seekFwdBtn').addEventListener('click', () => { audioPlayer.currentTime = Math.min(audioPlayer.duration || 0, audioPlayer.currentTime + 5); });
 
@@ -344,6 +381,65 @@
         btn.classList.add('active-speed');
       });
     });
+
+    // Keyboard Shortcuts for Audio Player
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('tab-verify').classList.contains('active')) return;
+      if (e.ctrlKey && e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      if (e.altKey && e.code === 'ArrowLeft') { e.preventDefault(); audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - 5); }
+      if (e.altKey && e.code === 'ArrowRight') { e.preventDefault(); audioPlayer.currentTime = Math.min(audioPlayer.duration || 0, audioPlayer.currentTime + 5); }
+    });
+
+    // Auto Compare & Word-Level Diff Algorithm
+    function normalizeWord(w) {
+      return w.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()؟،۔"']/g, '').toLowerCase();
+    }
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function compareScripts() {
+      const origRaw = document.getElementById('verifyOrig').value.trim();
+      const spkRaw = document.getElementById('verifySpoken').value.trim();
+      if (!origRaw || !spkRaw) { alert('Please paste text in both Original and Transcribed boxes first.'); return; }
+
+      const a = origRaw.split(/\s+/);
+      const b = spkRaw.split(/\s+/);
+      const m = a.length, n = b.length;
+
+      // LCS Dynamic Programming for exact word-level diff
+      const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+      for (let i = 1; i <= m; i++) {
+        const wa = normalizeWord(a[i - 1]);
+        for (let j = 1; j <= n; j++) {
+          if (wa && wa === normalizeWord(b[j - 1])) dp[i][j] = dp[i - 1][j - 1] + 1;
+          else dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+        }
+      }
+
+      let i = m, j = n;
+      const result = [];
+      let matches = 0, missing = 0, extra = 0;
+
+      while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && normalizeWord(a[i - 1]) === normalizeWord(b[j - 1])) {
+          result.push(escapeHtml(a[i - 1]));
+          matches++; i--; j--;
+        } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+          result.push(`<span class="word-extra">${escapeHtml(b[j - 1])}</span>`);
+          extra++; j--;
+        } else {
+          result.push(`<span class="word-miss">${escapeHtml(a[i - 1])}</span>`);
+          missing++; i--;
+        }
+      }
+
+      const acc = m > 0 ? Math.round((matches / m) * 100) : 0;
+      document.getElementById('accPct').textContent = `Accuracy: ${acc}%`;
+      document.getElementById('missCount').textContent = `Missing: ${missing} words`;
+      document.getElementById('extraCount').textContent = `Extra / Changed: ${extra} words`;
+      document.getElementById('diffOutput').innerHTML = result.reverse().join(' ');
+      document.getElementById('diffCard').style.display = 'block';
+    }
   </script>
 </body>
 </html>
