@@ -3,451 +3,238 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScriptCheckLab — Audio-to-Script, Text-to-Speech & Script Verification</title>
-  <meta name="description" content="Free online & offline browser-based tools to transcribe audio to script, convert script to speech, and verify scripts in 20+ languages." />
-  <meta name="theme-color" content="#4f46e5" />
+  <title>ScriptCheckLab - Audio-to-Script, TTS & Script Verification</title>
   <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
   <style>
     :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
       --bg: #f8fafc;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --success: #059669;
-      --danger: #e11d48;
+      --success: #16a34a;
+      --danger: #dc2626;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      line-height: 1.5;
-    }
-    .container { max-width: 1000px; width: 100%; margin: 0 auto; padding: 0 16px; }
-    header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .header-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 0;
-    }
-    .brand h1 { font-size: 1.25rem; font-weight: 800; color: var(--primary); }
-    .brand p { font-size: 0.75rem; color: var(--muted); }
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .badge {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #dcfce7;
-      color: #166534;
-    }
-    .badge.offline { background: #fef3c7; color: #92400e; }
-    button, select, input, textarea { font-family: inherit; }
-    .btn {
-      padding: 8px 14px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .btn:hover:not(:disabled) { background: #f1f5f9; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
-    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .btn-soft { background: #eef2ff; color: var(--primary); border-color: #c7d2fe; }
-    .ad-slot {
-      margin: 16px 0;
-      height: 76px;
-      border: 1px dashed #94a3b8;
-      border-radius: 12px;
-      background: #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
-      color: #475569;
-      text-align: center;
-      padding: 8px;
-    }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-    .tab-btn {
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 0.875rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      cursor: pointer;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .brand h1 { font-size: 1.5rem; color: var(--primary); }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #dcfce7; color: #166534; }
+    .badge.offline { background: #fee2e2; color: #991b1b; }
+    button { cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; transition: 0.15s; }
+    button:hover { background: #f1f5f9; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.active-speed { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ad-space { background: #e2e8f0; color: #475569; text-align: center; padding: 12px; border-radius: 8px; font-size: 0.8rem; margin: 14px 0; border: 1px dashed #94a3b8; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .tab-btn { padding: 12px; font-weight: 600; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .card h2 { font-size: 1.1rem; margin-bottom: 4px; }
-    .card .sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
-    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-    @media (max-width: 720px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    }
-    textarea, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      background: #fff;
-      color: var(--text);
-    }
-    select.inline { width: auto; }
-    textarea:focus, select:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
-    .rtl-text {
-      direction: rtl;
-      text-align: right;
-      font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Segoe UI', sans-serif;
-      font-size: 1.35rem;
-      line-height: 2.1;
-    }
-    .hidden { display: none !important; }
-    .verify-box {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-    }
-    .diff-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 0.9rem; }
-    .diff-match { background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 4px; }
-    .diff-missing { background: #fee2e2; color: #991b1b; text-decoration: line-through; padding: 2px 6px; border-radius: 4px; }
-    .diff-extra { background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; }
-    .note-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #eff6ff;
-      color: #1e40af;
-      font-size: 0.8rem;
-    }
-    footer {
-      margin-top: auto;
-      background: var(--card);
-      border-top: 1px solid var(--border);
-      padding: 16px 0;
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    footer a { color: var(--primary); text-decoration: none; margin: 0 8px; }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .panel.active { display: block; }
+    .panel h2 { font-size: 1.2rem; margin-bottom: 4px; }
+    .panel .desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    select, input[type="file"] { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; background: #fff; }
+    textarea { width: 100%; min-height: 220px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1rem; resize: vertical; margin-bottom: 10px; line-height: 1.7; }
+    textarea.rtl { direction: rtl; text-align: right; }
+    .stats { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tip { margin-top: 14px; font-size: 0.82rem; color: var(--muted); background: #f1f5f9; padding: 10px; border-radius: 8px; }
+    /* Audio Player Box for Script Verification */
+    .audio-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .audio-box label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
+    audio { width: 100%; margin: 10px 0; }
+    .speed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+    .speed-controls span { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-right: 4px; }
+    .speed-btn { padding: 5px 10px; font-size: 0.82rem; }
+    footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
+    @media (max-width: 600px) { .tabs { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-
-  <header>
-    <div class="container header-inner">
+  <div class="container">
+    <header>
       <div class="brand">
         <h1>ScriptCheckLab</h1>
         <p>Audio-to-Script • Text-to-Speech • Script Verification</p>
       </div>
       <div class="header-actions">
-        <span id="netStatus" class="badge">Online</span>
-        <button id="installBtn" class="btn btn-primary hidden" onclick="installPWA()">Install Offline App</button>
-        <button id="rtlToggle" class="btn" onclick="toggleRTL()">RTL: OFF</button>
+        <span id="statusBadge" class="badge">Online</span>
+        <button id="rtlToggle" type="button">RTL: OFF</button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="container" style="padding-bottom: 24px;">
-    <!-- Top AdSense Banner Slot -->
-    <div class="ad-slot" id="ad-top">
-      Google AdSense Banner Space (Paste your Ad code here after approval)
-    </div>
+    <div class="ad-space">Google AdSense Banner Space (Paste your Ad code here after approval)</div>
 
-    <!-- Navigation Tabs -->
     <div class="tabs">
-      <button id="tab-stt" class="tab-btn active" onclick="switchTab('stt')">1. Audio to Script</button>
-      <button id="tab-tts" class="tab-btn" onclick="switchTab('tts')">2. Script to Audio</button>
-      <button id="tab-verify" class="tab-btn" onclick="switchTab('verify')">3. Verify Script</button>
+      <button class="tab-btn active" data-tab="stt">1. Audio to Script</button>
+      <button class="tab-btn" data-tab="tts">2. Script to Audio</button>
+      <button class="tab-btn" data-tab="verify">3. Verify Script</button>
     </div>
 
     <!-- Tab 1: Audio to Script -->
-    <section id="panel-stt" class="card">
+    <section id="tab-stt" class="panel active">
       <h2>Audio to Script (Live Speech-to-Text)</h2>
-      <p class="sub">Select your language, press Start Recording, and speak clearly. Your text auto-saves locally on your device.</p>
-
-      <div class="row">
-        <select id="stt-lang" class="inline">
+      <p class="desc">Select your language, press Start Recording, and speak clearly. Your text auto-saves locally on your device.</p>
+      <div class="controls">
+        <select id="sttLang">
           <option value="en-US">English (US)</option>
-          <option value="en-GB">English (UK)</option>
           <option value="ur-PK">Urdu (Pakistan)</option>
           <option value="hi-IN">Hindi (India)</option>
-          <option value="ar-SA">Arabic (Saudi Arabia)</option>
-          <option value="es-ES">Spanish</option>
-          <option value="fr-FR">French</option>
-          <option value="de-DE">German</option>
-          <option value="tr-TR">Turkish</option>
+          <option value="ar-SA">Arabic</option>
+          <option value="en-GB">English (UK)</option>
         </select>
-        <button id="btn-start-stt" class="btn btn-success" onclick="startSTT()">Start Recording</button>
-        <button id="btn-stop-stt" class="btn btn-danger" onclick="stopSTT()" disabled>Stop</button>
-        <span id="stt-status" style="font-size:0.8rem; color:var(--muted);">Idle</span>
+        <button id="startRec" class="primary" type="button">Start Recording</button>
+        <button id="stopRec" class="danger" type="button" disabled>Stop</button>
+        <span id="recState" style="font-size:0.85rem;color:var(--muted);">Idle</span>
       </div>
-
-      <textarea id="stt-output" rows="8" placeholder="Your transcribed script will appear here..."></textarea>
-
-      <div class="row" style="justify-content: space-between; margin-top: 12px; margin-bottom: 0;">
-        <span id="stt-count" style="font-size:0.78rem; color:var(--muted);">0 words • 0 characters</span>
-        <div class="row" style="margin-bottom:0;">
-          <button class="btn" onclick="copyText('stt-output')">Copy</button>
-          <button class="btn" onclick="downloadTxt('stt-output', 'ScriptCheckLab_Transcript.txt')">Download .TXT</button>
-          <button class="btn btn-soft" onclick="sendTo('stt-output', 'tts-input', 'tts')">Send to Audio →</button>
-          <button class="btn btn-soft" onclick="sendTo('stt-output', 'verify-spoken', 'verify')">Send to Verify →</button>
-        </div>
+      <textarea id="sttOutput" placeholder="Your transcribed script will appear here..."></textarea>
+      <div class="stats" id="sttStats">0 words • 0 characters</div>
+      <div class="actions">
+        <button type="button" onclick="copyText('sttOutput')">Copy</button>
+        <button type="button" onclick="downloadTxt('sttOutput', 'scriptchecklab-transcript.txt')">Download .TXT</button>
+        <button type="button" onclick="sendTo('sttOutput', 'ttsInput', 'tts')">Send to Audio →</button>
+        <button type="button" onclick="sendTo('sttOutput', 'verifyInput', 'verify')">Send to Verify →</button>
       </div>
-
-      <div class="note-box">
-        <strong>Tip:</strong> Live speech recognition works best online in Google Chrome or Microsoft Edge. <strong>Script-to-Audio</strong> and <strong>Script Verification</strong> work 100% offline anytime!
-      </div>
+      <div class="tip">Tip: Live speech recognition works best online in Google Chrome or Microsoft Edge. Script-to-Audio and Script Verification (with MP3 Player) work 100% offline anytime!</div>
     </section>
 
     <!-- Tab 2: Script to Audio -->
-    <section id="panel-tts" class="card hidden">
+    <section id="tab-tts" class="panel">
       <h2>Script to Audio (Text-to-Speech)</h2>
-      <p class="sub">Works online and offline using your device's built-in voices. Paste any script and press Play.</p>
-
-      <textarea id="tts-input" rows="7" placeholder="Paste your script here to listen..." style="margin-bottom:14px;"></textarea>
-
-      <div class="grid-3">
-        <div>
-          <label style="font-size:0.78rem; font-weight:600; display:block; margin-bottom:4px;">Voice</label>
-          <select id="tts-voice"></select>
-        </div>
-        <div>
-          <label style="font-size:0.78rem; font-weight:600; display:block; margin-bottom:4px;">Speed: <span id="rate-val">1.0</span>x</label>
-          <input id="tts-rate" type="range" min="0.5" max="2" step="0.1" value="1" oninput="document.getElementById('rate-val').innerText = this.value" style="width:100%;" />
-        </div>
-        <div>
-          <label style="font-size:0.78rem; font-weight:600; display:block; margin-bottom:4px;">Pitch: <span id="pitch-val">1.0</span></label>
-          <input id="tts-pitch" type="range" min="0.5" max="2" step="0.1" value="1" oninput="document.getElementById('pitch-val').innerText = this.value" style="width:100%;" />
-        </div>
+      <p class="desc">Paste any script below and listen to it aloud using your device's built-in offline voices.</p>
+      <div class="controls">
+        <select id="ttsVoice"></select>
+        <label style="font-size:0.85rem;">Speed:
+          <input id="ttsRate" type="range" min="0.5" max="2" step="0.1" value="1" />
+          <span id="ttsRateVal">1.0x</span>
+        </label>
+        <button id="speakBtn" class="primary" type="button">Play Audio</button>
+        <button id="stopSpeakBtn" class="danger" type="button">Stop</button>
       </div>
-
-      <div class="row" style="margin-bottom:0;">
-        <button class="btn btn-primary" onclick="playTTS()">Play</button>
-        <button class="btn" onclick="if(window.speechSynthesis) window.speechSynthesis.pause()">Pause</button>
-        <button class="btn" onclick="if(window.speechSynthesis) window.speechSynthesis.resume()">Resume</button>
-        <button class="btn btn-danger" onclick="if(window.speechSynthesis) window.speechSynthesis.cancel()">Stop</button>
+      <textarea id="ttsInput" placeholder="Paste your script here to hear it read aloud..."></textarea>
+      <div class="stats" id="ttsStats">0 words • 0 characters</div>
+      <div class="actions">
+        <button type="button" onclick="copyText('ttsInput')">Copy</button>
+        <button type="button" onclick="sendTo('ttsInput', 'verifyInput', 'verify')">Send to Verify →</button>
       </div>
     </section>
 
-    <!-- Tab 3: Verify Script -->
-    <section id="panel-verify" class="card hidden">
-      <h2>Script Verification & Accuracy Checker</h2>
-      <p class="sub">100% offline-ready. Compare your Original Script with the Spoken/Transcribed Script to highlight missing or extra words.</p>
+    <!-- Tab 3: Verify Script + MP3/WAV Audio Player -->
+    <section id="tab-verify" class="panel">
+      <h2>Verify Script (with Offline Audio Player)</h2>
+      <p class="desc">Upload an MP3, WAV, or M4A audio file to listen while checking and editing your script. Adjust playback speed from 0.5x to 2x.</p>
 
-      <div class="grid-2" style="margin-bottom: 14px;">
-        <div>
-          <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:4px;">Original Script</label>
-          <textarea id="verify-orig" rows="7" placeholder="Paste the original/expected script..."></textarea>
-        </div>
-        <div>
-          <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:4px;">Spoken / Transcribed Script</label>
-          <textarea id="verify-spoken" rows="7" placeholder="Paste the transcribed script..."></textarea>
+      <div class="audio-box">
+        <label for="audioFileInput">Upload Audio File (MP3 / WAV / M4A / OGG) — 100% Local & Private:</label>
+        <input id="audioFileInput" type="file" accept="audio/*" />
+        <div id="audioFileName" style="font-size:0.82rem;color:var(--muted);margin-top:6px;">No audio file selected yet.</div>
+        <audio id="verifyPlayer" controls></audio>
+        <div class="speed-controls">
+          <span>Controls:</span>
+          <button type="button" class="speed-btn" id="seekBackBtn">⏪ -5s</button>
+          <button type="button" class="speed-btn primary" id="playPauseBtn">▶ Play / Pause</button>
+          <button type="button" class="speed-btn" id="seekFwdBtn">+5s ⏩</button>
+          <span style="margin-left:10px;">Speed:</span>
+          <button type="button" class="speed-btn" data-speed="0.5">0.5x</button>
+          <button type="button" class="speed-btn" data-speed="0.75">0.75x</button>
+          <button type="button" class="speed-btn active-speed" data-speed="1">1x</button>
+          <button type="button" class="speed-btn" data-speed="1.25">1.25x</button>
+          <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+          <button type="button" class="speed-btn" data-speed="2">2x</button>
         </div>
       </div>
 
-      <div class="row">
-        <button class="btn btn-primary" onclick="verifyScripts()">Compare & Check Accuracy</button>
-        <button class="btn" onclick="clearVerify()">Clear</button>
-      </div>
-
-      <div id="verify-result" class="verify-box hidden">
-        <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
-          <strong style="font-size:0.9rem;">Accuracy: <span id="acc-score" style="color:var(--primary);">0%</span></strong>
-          <div style="display:flex; gap:6px; font-size:0.75rem;">
-            <span class="diff-match">Matching</span>
-            <span class="diff-missing">Missing</span>
-            <span class="diff-extra">Extra</span>
-          </div>
-        </div>
-        <div id="diff-output" class="diff-wrap"></div>
+      <textarea id="verifyInput" placeholder="Paste your script here to verify it alongside your uploaded audio..."></textarea>
+      <div class="stats" id="verifyStats">0 words • 0 characters</div>
+      <div class="actions">
+        <button type="button" onclick="copyText('verifyInput')">Copy</button>
+        <button type="button" onclick="downloadTxt('verifyInput', 'scriptchecklab-verified.txt')">Download .TXT</button>
+        <button type="button" onclick="cleanSpaces()">Clean Extra Spaces</button>
+        <button type="button" onclick="clearVerify()">Clear</button>
       </div>
     </section>
 
-    <!-- Bottom AdSense Banner Slot -->
-    <div class="ad-slot" id="ad-bottom">
-      Google AdSense Footer Banner Space
-    </div>
-  </main>
-
-  <footer>
-    <div class="container">
-      © 2026 <strong>ScriptCheckLab</strong> — Free Online & Offline Audio & Script Utilities
-      <div style="margin-top:6px;">
-        <a href="#top" onclick="alert('ScriptCheckLab is a free browser-based utility for transcription, TTS, and script verification.')">About</a> •
-        <a href="#top" onclick="alert('Privacy Policy: All your scripts and audio stay 100% private in your browser and are never uploaded to our servers.')">Privacy Policy</a> •
-        <a href="#top" onclick="alert('Support ScriptCheckLab by sharing it with friends and colleagues!')">Support Us</a>
-      </div>
-    </div>
-  </footer>
+    <div class="ad-space">Google AdSense Footer Banner Space</div>
+    <footer>© 2026 ScriptCheckLab. All Rights Reserved. • 100% Local Browser Processing</footer>
+  </div>
 
   <script>
-    // 1. Safe Offline / Online Status Detection
-    function updateNetStatus() {
-      const badge = document.getElementById('netStatus');
-      const isOnline = navigator.onLine;
-      badge.innerText = isOnline ? 'Online' : 'Offline Mode';
-      badge.className = isOnline ? 'badge' : 'badge offline';
-    }
-    window.addEventListener('online', updateNetStatus);
-    window.addEventListener('offline', updateNetStatus);
-    updateNetStatus();
-
-    // 2. PWA Service Worker Registration (Zero-glitch offline caching)
+    // Service Worker Registration
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Install App Button Handler
-    let deferredPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      document.getElementById('installBtn').classList.remove('hidden');
+    // Online / Offline Badge
+    const statusBadge = document.getElementById('statusBadge');
+    function updateStatus() {
+      if (navigator.onLine) {
+        statusBadge.textContent = 'Online';
+        statusBadge.classList.remove('offline');
+      } else {
+        statusBadge.textContent = 'Offline Mode';
+        statusBadge.classList.add('offline');
+      }
+    }
+    window.addEventListener('online', updateStatus);
+    window.addEventListener('offline', updateStatus);
+    updateStatus();
+
+    // Tab Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
     });
-    function installPWA() {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.finally(() => {
-        deferredPrompt = null;
-        document.getElementById('installBtn').classList.add('hidden');
-      });
-    }
 
-    // 3. Tabs & RTL Toggle
-    let isRTL = false;
-    function switchTab(tab) {
-      ['stt', 'tts', 'verify'].forEach(t => {
-        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
-      });
+    // RTL Toggle
+    let isRTL = localStorage.getItem('scl_rtl') === 'true';
+    const rtlBtn = document.getElementById('rtlToggle');
+    function applyRTL() {
+      rtlBtn.textContent = 'RTL: ' + (isRTL ? 'ON' : 'OFF');
+      document.querySelectorAll('textarea').forEach(ta => ta.classList.toggle('rtl', isRTL));
     }
-    function toggleRTL() {
+    rtlBtn.addEventListener('click', () => {
       isRTL = !isRTL;
-      document.getElementById('rtlToggle').innerText = 'RTL: ' + (isRTL ? 'ON' : 'OFF');
-      ['stt-output', 'tts-input', 'verify-orig', 'verify-spoken', 'diff-output'].forEach(id => {
-        document.getElementById(id).classList.toggle('rtl-text', isRTL);
-      });
-    }
+      localStorage.setItem('scl_rtl', isRTL);
+      applyRTL();
+    });
+    applyRTL();
 
-    // 4. Local Auto-Save (Work safe even if browser closes)
-    const sttOut = document.getElementById('stt-output');
-    const ttsIn = document.getElementById('tts-input');
-    const vOrig = document.getElementById('verify-orig');
-    const vSpoken = document.getElementById('verify-spoken');
-
-    try {
-      if (localStorage.getItem('scl_stt')) sttOut.value = localStorage.getItem('scl_stt');
-      if (localStorage.getItem('scl_tts')) ttsIn.value = localStorage.getItem('scl_tts');
-      if (localStorage.getItem('scl_orig')) vOrig.value = localStorage.getItem('scl_orig');
-      if (localStorage.getItem('scl_spoken')) vSpoken.value = localStorage.getItem('scl_spoken');
-    } catch (e) {}
-
-    function saveLocal() {
-      try {
-        localStorage.setItem('scl_stt', sttOut.value);
-        localStorage.setItem('scl_tts', ttsIn.value);
-        localStorage.setItem('scl_orig', vOrig.value);
-        localStorage.setItem('scl_spoken', vSpoken.value);
-      } catch (e) {}
-    }
-    [sttOut, ttsIn, vOrig, vSpoken].forEach(el => el.addEventListener('input', () => { saveLocal(); updateCount(); }));
-
-    function updateCount() {
-      const txt = sttOut.value.trim();
-      const words = txt ? txt.split(/\s+/).length : 0;
-      document.getElementById('stt-count').innerText = `${words} words • ${sttOut.value.length} characters`;
-    }
-    updateCount();
-
-    // 5. Speech-to-Text (STT)
-    let recognition = null;
-    function startSTT() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        alert('Speech Recognition is supported in Google Chrome or Microsoft Edge.');
-        return;
-      }
-      if (!navigator.onLine) {
-        alert('Live voice transcription requires an internet connection. Offline mode supports Script-to-Audio and Script Verification.');
-        return;
-      }
-      recognition = new SR();
-      recognition.lang = document.getElementById('stt-lang').value;
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      let finalTranscript = sttOut.value ? sttOut.value.trim() + ' ' : '';
-      recognition.onstart = () => {
-        document.getElementById('stt-status').innerText = 'Listening...';
-        document.getElementById('btn-start-stt').disabled = true;
-        document.getElementById('btn-stop-stt').disabled = false;
+    // Auto-Save & Word Counter
+    function bindBox(id, statsId) {
+      const el = document.getElementById(id);
+      const st = document.getElementById(statsId);
+      el.value = localStorage.getItem('scl_' + id) || '';
+      const update = () => {
+        const text = el.value;
+        localStorage.setItem('scl_' + id, text);
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        st.textContent = `${words} words • ${text.length} characters`;
       };
-      recognition.onresult = (e) => {
-        let interim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript + ' ';
-          else interim += e.results[i][0].transcript;
-        }
-        sttOut.value = finalTranscript + interim;
-        saveLocal();
-        updateCount();
-      };
-      recognition.onerror = (e) => {
-        document.getElementById('stt-status').innerText = 'Error: ' + e.error;
-        stopSTT();
-      };
-      recognition.onend = () => stopSTT();
-      recognition.start();
+      el.addEventListener('input', update);
+      update();
+      return update;
     }
-    function stopSTT() {
-      if (recognition) { try { recognition.stop(); } catch (e) {} }
-      document.getElementById('stt-status').innerText = 'Stopped';
-      document.getElementById('btn-start-stt').disabled = false;
-      document.getElementById('btn-stop-stt').disabled = true;
-    }
+    const updStt = bindBox('sttOutput', 'sttStats');
+    const updTts = bindBox('ttsInput', 'ttsStats');
+    const updVerify = bindBox('verifyInput', 'verifyStats');
 
+    // Helpers
     function copyText(id) {
-      const val = document.getElementById(id).value;
-      if (!val) return;
-      navigator.clipboard.writeText(val).then(() => alert('Copied!'));
+      const el = document.getElementById(id);
+      navigator.clipboard.writeText(el.value).then(() => alert('Copied to clipboard!'));
     }
     function downloadTxt(id, filename) {
       const blob = new Blob([document.getElementById(id).value], { type: 'text/plain;charset=utf-8' });
@@ -456,87 +243,107 @@
       a.download = filename;
       a.click();
     }
-    function sendTo(fromId, toId, tab) {
+    function sendTo(fromId, toId, tabName) {
       document.getElementById(toId).value = document.getElementById(fromId).value;
-      saveLocal();
-      switchTab(tab);
+      document.getElementById(toId).dispatchEvent(new Event('input'));
+      document.querySelector(`.tab-btn[data-tab="${tabName}"]`).click();
     }
-
-    // 6. Text-to-Speech (TTS - Offline & Online)
-    function loadVoices() {
-      if (!('speechSynthesis' in window)) return;
-      const voices = window.speechSynthesis.getVoices();
-      const sel = document.getElementById('tts-voice');
-      sel.innerHTML = '';
-      voices.forEach((v, i) => {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.innerText = `${v.name} (${v.lang})`;
-        sel.appendChild(opt);
-      });
-    }
-    loadVoices();
-    if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) {
-      speechSynthesis.onvoiceschanged = loadVoices;
-    }
-    function playTTS() {
-      if (!('speechSynthesis' in window)) { alert('Text-to-Speech is not supported in this browser.'); return; }
-      window.speechSynthesis.cancel();
-      const text = ttsIn.value.trim();
-      if (!text) return;
-      const u = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices();
-      const idx = document.getElementById('tts-voice').value;
-      if (voices[idx]) u.voice = voices[idx];
-      u.rate = parseFloat(document.getElementById('tts-rate').value);
-      u.pitch = parseFloat(document.getElementById('tts-pitch').value);
-      window.speechSynthesis.speak(u);
-    }
-
-    // 7. Script Verification (Diff Checker - 100% Offline)
-    function verifyScripts() {
-      const orig = vOrig.value.trim().split(/\s+/).filter(Boolean);
-      const spoken = vSpoken.value.trim().split(/\s+/).filter(Boolean);
-      const out = document.getElementById('diff-output');
-      out.innerHTML = '';
-      if (!orig.length && !spoken.length) return;
-
-      let matches = 0;
-      const maxLen = Math.max(orig.length, spoken.length);
-      for (let i = 0; i < maxLen; i++) {
-        const o = orig[i];
-        const s = spoken[i];
-        if (o && s && o.toLowerCase() === s.toLowerCase()) {
-          const span = document.createElement('span');
-          span.className = 'diff-match';
-          span.innerText = o;
-          out.appendChild(span);
-          matches++;
-        } else {
-          if (o) {
-            const m = document.createElement('span');
-            m.className = 'diff-missing';
-            m.innerText = o;
-            out.appendChild(m);
-          }
-          if (s) {
-            const x = document.createElement('span');
-            x.className = 'diff-extra';
-            x.innerText = s;
-            out.appendChild(x);
-          }
-        }
-      }
-      const score = orig.length ? Math.round((matches / orig.length) * 100) : 0;
-      document.getElementById('acc-score').innerText = Math.min(100, score) + '%';
-      document.getElementById('verify-result').classList.remove('hidden');
+    function cleanSpaces() {
+      const el = document.getElementById('verifyInput');
+      el.value = el.value.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      updVerify();
     }
     function clearVerify() {
-      vOrig.value = '';
-      vSpoken.value = '';
-      saveLocal();
-      document.getElementById('verify-result').classList.add('hidden');
+      if (confirm('Clear the verification script box?')) {
+        document.getElementById('verifyInput').value = '';
+        updVerify();
+      }
     }
+
+    // Tab 1: Speech Recognition
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    const startBtn = document.getElementById('startRec');
+    const stopBtn = document.getElementById('stopRec');
+    const recState = document.getElementById('recState');
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = (e) => {
+        let finalStr = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalStr += e.results[i][0].transcript + ' ';
+        }
+        if (finalStr) {
+          document.getElementById('sttOutput').value += finalStr;
+          updStt();
+        }
+      };
+      recognition.onend = () => { startBtn.disabled = false; stopBtn.disabled = true; recState.textContent = 'Idle'; };
+      startBtn.addEventListener('click', () => {
+        recognition.lang = document.getElementById('sttLang').value;
+        recognition.start();
+        startBtn.disabled = true; stopBtn.disabled = false; recState.textContent = 'Listening...';
+      });
+      stopBtn.addEventListener('click', () => recognition.stop());
+    } else {
+      startBtn.disabled = true;
+      recState.textContent = 'Not supported in this browser (use Chrome/Edge)';
+    }
+
+    // Tab 2: Text to Speech
+    const voiceSelect = document.getElementById('ttsVoice');
+    function loadVoices() {
+      const voices = speechSynthesis.getVoices();
+      voiceSelect.innerHTML = voices.map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join('');
+    }
+    speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+    const rateInput = document.getElementById('ttsRate');
+    rateInput.addEventListener('input', () => { document.getElementById('ttsRateVal').textContent = parseFloat(rateInput.value).toFixed(1) + 'x'; });
+    document.getElementById('speakBtn').addEventListener('click', () => {
+      speechSynthesis.cancel();
+      const text = document.getElementById('ttsInput').value.trim();
+      if (!text) return;
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = speechSynthesis.getVoices();
+      if (voices[voiceSelect.value]) u.voice = voices[voiceSelect.value];
+      u.rate = parseFloat(rateInput.value);
+      speechSynthesis.speak(u);
+    });
+    document.getElementById('stopSpeakBtn').addEventListener('click', () => speechSynthesis.cancel());
+
+    // Tab 3: Offline Audio Player (MP3/WAV/M4A)
+    const audioInput = document.getElementById('audioFileInput');
+    const audioPlayer = document.getElementById('verifyPlayer');
+    const audioName = document.getElementById('audioFileName');
+    let currentObjUrl = null;
+
+    audioInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (currentObjUrl) URL.revokeObjectURL(currentObjUrl);
+      currentObjUrl = URL.createObjectURL(file);
+      audioPlayer.src = currentObjUrl;
+      audioName.textContent = `Loaded: ${file.name}`;
+    });
+
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      if (!audioPlayer.src) { alert('Please upload an MP3/WAV audio file first.'); return; }
+      if (audioPlayer.paused) audioPlayer.play(); else audioPlayer.pause();
+    });
+    document.getElementById('seekBackBtn').addEventListener('click', () => { audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - 5); });
+    document.getElementById('seekFwdBtn').addEventListener('click', () => { audioPlayer.currentTime = Math.min(audioPlayer.duration || 0, audioPlayer.currentTime + 5); });
+
+    document.querySelectorAll('.speed-btn[data-speed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const speed = parseFloat(btn.dataset.speed);
+        audioPlayer.playbackRate = speed;
+        document.querySelectorAll('.speed-btn[data-speed]').forEach(b => b.classList.remove('active-speed'));
+        btn.classList.add('active-speed');
+      });
+    });
   </script>
 </body>
 </html>
