@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ScriptCheckLab - AI Audio Transcription & Script Verification</title>
-  <meta name="description" content="Free online and offline AI tool to transcribe audio files (MP3/WAV/M4A) and verify draft scripts with precision. Auto-detects Urdu, English, Arabic, and Hindi." />
+  <meta name="description" content="Free online and offline AI tool to transcribe audio files (MP3/WAV/M4A) and verify draft scripts with precision. Includes automatic browser-side audio compression and auto-detects Urdu, English, Arabic, and Hindi." />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#4f46e5" />
   <style>
@@ -96,7 +96,7 @@
       <div class="panel-header">
         <div>
           <h2>AI Audio Transcription &amp; Script Verification</h2>
-          <p class="desc">Upload an audio file to automatically detect its language, generate a clean transcript, or verify and correct an existing draft script.</p>
+          <p class="desc">Upload any audio file (MP3, WAV, M4A, OGG). Large files over 18 MB are automatically compressed right in your browser for privacy and speed.</p>
         </div>
         <button type="button" onclick="toggleApiSettings()" id="apiToggleBtn" style="font-size:0.85rem; white-space:nowrap;">⚙️ API Settings</button>
       </div>
@@ -114,7 +114,7 @@
 
       <!-- Audio Upload & Player -->
       <div class="box">
-        <label for="audioFileInput">Upload Audio File (MP3, WAV, M4A, OGG — up to ~18 MB)</label>
+        <label for="audioFileInput">Upload Audio File (MP3, WAV, M4A, OGG — Auto-Compresses Large Files)</label>
         <input id="audioFileInput" type="file" accept="audio/*" />
         <div id="audioFileName" style="font-size:0.82rem;color:var(--muted);margin-top:6px;">Shortcuts: <strong>Ctrl + Space</strong> (Play/Pause) • <strong>Alt + Left / Right</strong> (-5s / +5s)</div>
         <audio id="verifyPlayer" controls></audio>
@@ -320,7 +320,10 @@
       objUrl = URL.createObjectURL(selectedAudioFile);
       audioPlayer.src = objUrl;
       const mb = (selectedAudioFile.size / (1024 * 1024)).toFixed(2);
-      audioName.textContent = `Loaded: ${selectedAudioFile.name} (${mb} MB)`;
+      const note = selectedAudioFile.size > 18 * 1024 * 1024
+        ? ' — will auto-compress in browser when AI runs'
+        : '';
+      audioName.textContent = `Loaded: ${selectedAudioFile.name} (${mb} MB)${note}`;
     });
 
     const togglePlay = () => { if (audioPlayer.src) audioPlayer.paused ? audioPlayer.play() : audioPlayer.pause(); };
@@ -341,16 +344,63 @@
       if (e.altKey && e.code === 'ArrowRight') { e.preventDefault(); audioPlayer.currentTime = Math.min(audioPlayer.duration || 0, audioPlayer.currentTime + 5); }
     });
 
-    // Gemini AI Audio Processing with Auto-Detect Language & Auto-RTL
-    function fileToBase64(file) {
+    // Browser-Side Automatic Audio Compression (Mono 8kHz PCM WAV — Ideal for Speech & Gemini AI)
+    async function compressAudioForAI(file) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const arrayBuf = await file.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(arrayBuf);
+      await ctx.close();
+
+      // Target 8kHz mono for maximum speech size reduction (approx ~0.96 MB/min)
+      const targetRate = 8000;
+      const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
+      const src = offline.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offline.destination);
+      src.start(0);
+      const rendered = await offline.startRendering();
+      const samples = rendered.getChannelData(0);
+
+      // Encode 16-bit PCM WAV
+      const buf = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, targetRate, true);
+      view.setUint32(28, targetRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
+      }
+
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    function blobToBase64(blob) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result.split(',')[1]);
         reader.onerror = reject;
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(blob);
       });
     }
 
+    // Gemini AI Audio Processing with Auto-Compress, Auto-Detect Language & Auto-RTL
     async function runGeminiAI(mode) {
       const apiKey = localStorage.getItem('scl_gemini_key') || apiKeyInput.value.trim();
       const lang = document.getElementById('aiLang').value;
@@ -368,12 +418,25 @@
       if (mode === 'verify' && !textEl.value.trim()) { alert('Please paste your draft transcript in the editor before verifying.'); return; }
 
       tBtn.disabled = vBtn.disabled = true;
-      status.className = 'ai-status loading';
-      status.textContent = 'Processing audio with AI... Please wait 30–60 seconds depending on file length.';
 
       try {
-        const base64Audio = await fileToBase64(selectedAudioFile);
-        const mimeType = selectedAudioFile.type || 'audio/mp3';
+        let uploadBlob = selectedAudioFile;
+        let mimeType = selectedAudioFile.type || 'audio/mp3';
+        const origMB = selectedAudioFile.size / (1024 * 1024);
+
+        if (origMB > 18) {
+          status.className = 'ai-status loading';
+          status.textContent = `Large audio detected (${origMB.toFixed(1)} MB). Auto-compressing in your browser... Please wait 15–30 seconds.`;
+          uploadBlob = await compressAudioForAI(selectedAudioFile);
+          mimeType = 'audio/wav';
+          const newMB = (uploadBlob.size / (1024 * 1024)).toFixed(1);
+          status.textContent = `Compressed to ${newMB} MB! Sending audio to Gemini AI... Please wait 30–60 seconds.`;
+        } else {
+          status.className = 'ai-status loading';
+          status.textContent = 'Processing audio with AI... Please wait 30–60 seconds depending on file length.';
+        }
+
+        const base64Audio = await blobToBase64(uploadBlob);
         const langInstruction = lang === 'Auto-Detect'
           ? 'automatically detect the spoken language(s) in the audio (including Urdu, English, Arabic, Hindi, or mixed speech) and keep the exact original language script'
           : `use exact ${lang} script`;
