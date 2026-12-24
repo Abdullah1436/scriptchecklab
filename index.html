@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScriptCheckLab - AI Audio Transcription & Verification</title>
+  <title>ScriptCheckLab - AI Audio Transcription & Script Verification</title>
+  <meta name="description" content="Free online and offline AI tool to transcribe audio files (MP3/WAV/M4A) and verify draft scripts with precision. Auto-detects Urdu, English, Arabic, and Hindi." />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#4f46e5" />
   <style>
@@ -19,11 +20,11 @@
       --border: #e2e8f0;
       --danger: #dc2626;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; }
     .container { max-width: 960px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .brand h1 { font-size: 1.5rem; color: var(--primary); }
+    .brand h1 { font-size: 1.55rem; color: var(--primary); letter-spacing: -0.02em; }
     .brand p { font-size: 0.85rem; color: var(--muted); }
     .header-actions { display: flex; align-items: center; gap: 8px; }
     .badge { font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #dcfce7; color: #166534; }
@@ -37,22 +38,23 @@
     button.ai-btn:hover:not(:disabled) { background: var(--ai-hover); }
     button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
     button.active-speed { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ad-space { background: #f1f5f9; color: #64748b; text-align: center; padding: 12px; border-radius: 8px; font-size: 0.8rem; margin: 14px 0; border: 1px dashed #cbd5e1; }
     .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
     .tab-btn { padding: 12px; font-weight: 600; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
     .panel.active { display: block; }
-    .panel h2 { font-size: 1.2rem; margin-bottom: 4px; }
-    .panel .desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
+    .panel h2 { font-size: 1.25rem; margin-bottom: 4px; }
+    .panel .desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 16px; }
     .box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
     .box label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
     .api-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input[type="password"], input[type="text"], select, input[type="file"] { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; background: #fff; }
     .api-row input { flex: 1; min-width: 220px; }
     textarea { width: 100%; min-height: 220px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1.05rem; resize: vertical; margin-bottom: 6px; line-height: 1.8; }
-    textarea.rtl { direction: rtl; text-align: right; }
+    textarea.rtl { direction: rtl; text-align: right; font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1.2rem; }
     .stats { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
     .ai-status { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; display: none; }
     .ai-status.loading { display: block; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
     .ai-status.success { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
@@ -60,7 +62,9 @@
     audio { width: 100%; margin: 10px 0; }
     .speed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
     .speed-btn { padding: 5px 10px; font-size: 0.82rem; }
-    footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
+    footer { text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); }
+    footer a { color: var(--primary); text-decoration: none; margin: 0 6px; }
+    footer a:hover { text-decoration: underline; }
     @media (max-width: 650px) { .tabs { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -69,41 +73,44 @@
     <header>
       <div class="brand">
         <h1>ScriptCheckLab</h1>
-        <p>AI Audio-to-Script • Buzz Script Verification • Offline Player</p>
+        <p>AI Audio Transcription • Script Verification • Offline Audio Player</p>
       </div>
       <div class="header-actions">
         <span id="statusBadge" class="badge">Online</span>
-        <button id="rtlToggle" type="button">RTL: ON</button>
+        <button id="rtlToggle" type="button">RTL: OFF</button>
       </div>
     </header>
 
+    <!-- AdSense Top Banner -->
+    <div class="ad-space">Advertisement Space</div>
+
     <div class="tabs">
-      <button class="tab-btn active" data-tab="verify">1. AI Audio &amp; Verify</button>
-      <button class="tab-btn" data-tab="stt">2. Live Mic to Script</button>
-      <button class="tab-btn" data-tab="tts">3. Script to Audio</button>
+      <button class="tab-btn active" data-tab="verify">1. AI Transcribe &amp; Verify</button>
+      <button class="tab-btn" data-tab="stt">2. Live Speech-to-Text</button>
+      <button class="tab-btn" data-tab="tts">3. Text-to-Speech</button>
     </div>
 
     <!-- Tab 1: AI Audio Transcribe & Verify -->
     <section id="tab-verify" class="panel active">
-      <h2>AI Audio Transcription &amp; Buzz Script Verification</h2>
-      <p class="desc">Apni MP3 file upload karein — AI khud sun kar exact Urdu script likh dega ya Buzz ke script ki ghaltiyan theek kar dega.</p>
+      <h2>AI Audio Transcription &amp; Script Verification</h2>
+      <p class="desc">Upload an audio file to automatically detect its language, generate a clean transcript, or verify and correct an existing draft script. Everything stays private in your browser.</p>
 
       <!-- Gemini API Key Box -->
       <div class="box">
-        <label for="apiKeyInput">🔑 Free Gemini API Key (Sirf 1 dafa daalni hai — aapke browser mein safe rahegi):</label>
+        <label for="apiKeyInput">Gemini API Key (Saved locally in your browser — never shared with any server)</label>
         <div class="api-row">
-          <input id="apiKeyInput" type="password" placeholder="Apni AIza... wali Gemini API Key yahan paste karein" />
+          <input id="apiKeyInput" type="password" placeholder="Paste your Gemini API key here..." />
           <button type="button" class="primary" onclick="saveApiKey()">Save Key</button>
-          <a href="https://aistudio.google.com/apikey" target="_blank" style="font-size:0.85rem;color:var(--primary);text-decoration:none;font-weight:600;">Get Free Key →</a>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:0.85rem;color:var(--primary);text-decoration:none;font-weight:600;">Get Free API Key →</a>
         </div>
         <div id="keyMsg" style="font-size:0.8rem;color:var(--muted);margin-top:4px;"></div>
       </div>
 
       <!-- Audio Upload & Player -->
       <div class="box">
-        <label for="audioFileInput">🎵 Audio File Upload (MP3 / WAV / M4A / OGG — Max ~18 MB):</label>
+        <label for="audioFileInput">Upload Audio File (MP3, WAV, M4A, OGG — up to ~18 MB)</label>
         <input id="audioFileInput" type="file" accept="audio/*" />
-        <div id="audioFileName" style="font-size:0.82rem;color:var(--muted);margin-top:6px;">Shortcuts: <strong>Ctrl+Space</strong> (Play/Pause), <strong>Alt+Left/Right</strong> (-5s / +5s)</div>
+        <div id="audioFileName" style="font-size:0.82rem;color:var(--muted);margin-top:6px;">Shortcuts: <strong>Ctrl + Space</strong> (Play/Pause) • <strong>Alt + Left / Right</strong> (-5s / +5s)</div>
         <audio id="verifyPlayer" controls></audio>
         <div class="speed-controls">
           <button type="button" class="speed-btn" id="seekBackBtn">⏪ -5s</button>
@@ -119,63 +126,80 @@
         </div>
       </div>
 
-      <!-- Script Editor + AI Buttons -->
+      <!-- AI Controls -->
       <div class="actions" style="margin-bottom:10px;">
-        <button id="aiTranscribeBtn" type="button" class="ai-btn" onclick="runGeminiAI('transcribe')">✨ AI Se Direct Script Likhein (Auto Transcribe)</button>
-        <button id="aiVerifyBtn" type="button" class="primary" onclick="runGeminiAI('verify')">🔍 Buzz Script Verify &amp; Fix Karein</button>
+        <select id="aiLang" title="Output Language">
+          <option value="Auto-Detect" selected>✨ Auto-Detect Language</option>
+          <option value="Urdu">Urdu (اردو)</option>
+          <option value="English">English</option>
+          <option value="Arabic">Arabic (العربية)</option>
+          <option value="Hindi">Hindi (हिन्दी)</option>
+        </select>
+        <button id="aiTranscribeBtn" type="button" class="ai-btn" onclick="runGeminiAI('transcribe')">✨ Auto Transcribe Audio</button>
+        <button id="aiVerifyBtn" type="button" class="primary" onclick="runGeminiAI('verify')">🔍 Verify &amp; Fix Draft Script</button>
       </div>
       <div id="aiStatus" class="ai-status"></div>
 
-      <label for="verifyText" style="display:block;font-size:0.9rem;font-weight:600;margin-top:12px;margin-bottom:6px;">Final Script / Buzz Text (Yahan paste karein ya AI ka output dekhein):</label>
-      <textarea id="verifyText" class="rtl" placeholder="Agar Buzz ka script verify karwana hai to yahan paste karein, warna khali chhor kar upar 'AI Se Direct Script Likhein' dabayein..."></textarea>
+      <label for="verifyText" style="display:block;font-size:0.9rem;font-weight:600;margin-top:12px;margin-bottom:6px;">Transcript / Draft Script Editor</label>
+      <textarea id="verifyText" placeholder="Paste your draft transcript here to verify against the audio, or leave blank and click 'Auto Transcribe Audio'..."></textarea>
       <div class="stats" id="verifyStats">0 words • 0 characters</div>
       <div class="actions">
-        <button type="button" onclick="copyText('verifyText')">Copy Script</button>
-        <button type="button" onclick="downloadTxt('verifyText', 'scriptchecklab-verified.txt')">Download .TXT</button>
+        <button type="button" onclick="copyText('verifyText')">Copy Text</button>
+        <button type="button" onclick="downloadTxt('verifyText', 'scriptchecklab-transcript.txt')">Download .TXT</button>
         <button type="button" onclick="cleanSpaces('verifyText')">Clean Extra Spaces</button>
         <button type="button" onclick="clearBox('verifyText')">Clear</button>
       </div>
     </section>
 
-    <!-- Tab 2: Live Mic to Script -->
+    <!-- Tab 2: Live Speech-to-Text -->
     <section id="tab-stt" class="panel">
-      <h2>Live Mic to Script (Speech-to-Text)</h2>
-      <p class="desc">Mic se bol kar directly script likhein.</p>
+      <h2>Live Speech-to-Text</h2>
+      <p class="desc">Dictate directly using your microphone. Works best in Google Chrome and Microsoft Edge.</p>
       <div class="actions" style="margin-bottom:10px;">
         <select id="sttLang">
-          <option value="ur-PK">Urdu (Pakistan)</option>
           <option value="en-US">English (US)</option>
+          <option value="ur-PK">Urdu (Pakistan)</option>
           <option value="ar-SA">Arabic</option>
           <option value="hi-IN">Hindi (India)</option>
         </select>
         <button id="startRec" class="primary" type="button">Start Recording</button>
         <button id="stopRec" class="danger" type="button" disabled>Stop</button>
-        <span id="recState" style="font-size:0.85rem;color:var(--muted);align-self:center;">Idle</span>
+        <span id="recState" style="font-size:0.85rem;color:var(--muted);">Idle</span>
       </div>
-      <textarea id="sttOutput" class="rtl" placeholder="Live speech text yahan aayega..."></textarea>
+      <textarea id="sttOutput" placeholder="Your live speech transcript will appear here..."></textarea>
       <div class="stats" id="sttStats">0 words • 0 characters</div>
       <div class="actions">
-        <button type="button" onclick="copyText('sttOutput')">Copy</button>
+        <button type="button" onclick="copyText('sttOutput')">Copy Text</button>
         <button type="button" onclick="downloadTxt('sttOutput', 'scriptchecklab-mic.txt')">Download .TXT</button>
       </div>
     </section>
 
-    <!-- Tab 3: Script to Audio -->
+    <!-- Tab 3: Text-to-Speech -->
     <section id="tab-tts" class="panel">
-      <h2>Script to Audio (Text-to-Speech)</h2>
-      <p class="desc">Apna script sunne ke liye neeche paste karein.</p>
+      <h2>Text-to-Speech Reader</h2>
+      <p class="desc">Listen to any script aloud using your browser's built-in offline voices.</p>
       <div class="actions" style="margin-bottom:10px;">
         <select id="ttsVoice"></select>
         <input id="ttsRate" type="range" min="0.5" max="2" step="0.1" value="1" />
-        <span id="ttsRateVal" style="align-self:center;font-size:0.85rem;">1.0x</span>
+        <span id="ttsRateVal" style="font-size:0.85rem;">1.0x</span>
         <button id="speakBtn" class="primary" type="button">Play Audio</button>
         <button id="stopSpeakBtn" class="danger" type="button">Stop</button>
       </div>
-      <textarea id="ttsInput" class="rtl" placeholder="Script yahan paste karein..."></textarea>
+      <textarea id="ttsInput" placeholder="Paste your text here to listen aloud..."></textarea>
       <div class="stats" id="ttsStats">0 words • 0 characters</div>
     </section>
 
-    <footer>© 2026 ScriptCheckLab • Powered by Gemini AI (Direct Browser Processing)</footer>
+    <!-- AdSense Footer Banner -->
+    <div class="ad-space">Advertisement Space</div>
+
+    <footer>
+      <p>© 2026 ScriptCheckLab. All Rights Reserved. • 100% Client-Side Privacy</p>
+      <p style="margin-top:6px;">
+        <a href="about.html">About</a> •
+        <a href="privacy.html">Privacy Policy</a> •
+        <a href="contact.html">Contact</a>
+      </p>
+    </footer>
   </div>
 
   <script>
@@ -183,7 +207,7 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Online / Offline
+    // Online / Offline Status
     const statusBadge = document.getElementById('statusBadge');
     const updateStatus = () => {
       statusBadge.textContent = navigator.onLine ? 'Online' : 'Offline Mode';
@@ -203,8 +227,8 @@
       });
     });
 
-    // RTL Toggle (Default ON for Urdu)
-    let isRTL = localStorage.getItem('scl_rtl') !== 'false';
+    // RTL Toggle
+    let isRTL = localStorage.getItem('scl_rtl') === 'true';
     const rtlBtn = document.getElementById('rtlToggle');
     const applyRTL = () => {
       rtlBtn.textContent = 'RTL: ' + (isRTL ? 'ON' : 'OFF');
@@ -217,7 +241,7 @@
     });
     applyRTL();
 
-    // Auto-save text boxes
+    // Auto-Save Text Boxes
     function bindBox(id, statsId) {
       const el = document.getElementById(id);
       const st = document.getElementById(statsId);
@@ -235,7 +259,7 @@
     const updStt = bindBox('sttOutput', 'sttStats');
     bindBox('ttsInput', 'ttsStats');
 
-    function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).value).then(() => alert('Script copied!')); }
+    function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).value).then(() => alert('Copied to clipboard!')); }
     function downloadTxt(id, filename) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([document.getElementById(id).value], { type: 'text/plain;charset=utf-8' }));
@@ -248,23 +272,23 @@
       el.dispatchEvent(new Event('input'));
     }
     function clearBox(id) {
-      if (confirm('Clear text box?')) {
+      if (confirm('Are you sure you want to clear this text box?')) {
         const el = document.getElementById(id);
         el.value = '';
         el.dispatchEvent(new Event('input'));
       }
     }
 
-    // API Key Save / Load
+    // API Key Management
     const apiKeyInput = document.getElementById('apiKeyInput');
     const keyMsg = document.getElementById('keyMsg');
     apiKeyInput.value = localStorage.getItem('scl_gemini_key') || '';
-    if (apiKeyInput.value) keyMsg.textContent = '✅ API Key saved in browser.';
+    if (apiKeyInput.value) keyMsg.textContent = 'API key is saved locally in this browser.';
     function saveApiKey() {
       const k = apiKeyInput.value.trim();
-      if (!k) { alert('Please paste your Gemini API key first.'); return; }
+      if (!k) { alert('Please enter your Gemini API key first.'); return; }
       localStorage.setItem('scl_gemini_key', k);
-      keyMsg.textContent = '✅ API Key saved successfully!';
+      keyMsg.textContent = 'API key saved successfully.';
     }
 
     // Audio Player
@@ -302,7 +326,7 @@
       if (e.altKey && e.code === 'ArrowRight') { e.preventDefault(); audioPlayer.currentTime = Math.min(audioPlayer.duration || 0, audioPlayer.currentTime + 5); }
     });
 
-    // Gemini AI Audio Processing
+    // Gemini AI Audio Processing with Auto-Detect Language & Auto-RTL
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -314,25 +338,30 @@
 
     async function runGeminiAI(mode) {
       const apiKey = localStorage.getItem('scl_gemini_key') || apiKeyInput.value.trim();
+      const lang = document.getElementById('aiLang').value;
       const status = document.getElementById('aiStatus');
       const tBtn = document.getElementById('aiTranscribeBtn');
       const vBtn = document.getElementById('aiVerifyBtn');
       const textEl = document.getElementById('verifyText');
 
-      if (!apiKey) { alert('Pehle upar apni Free Gemini API Key paste kar ke Save Key dabayein!'); return; }
-      if (!selectedAudioFile) { alert('Pehle apni MP3 / WAV audio file upload karein!'); return; }
-      if (mode === 'verify' && !textEl.value.trim()) { alert('Verify karne ke liye pehle neeche Buzz wala text paste karein!'); return; }
+      if (!apiKey) { alert('Please enter and save your Gemini API key first.'); return; }
+      if (!selectedAudioFile) { alert('Please upload an audio file (MP3, WAV, M4A, or OGG) first.'); return; }
+      if (mode === 'verify' && !textEl.value.trim()) { alert('Please paste your draft transcript in the editor before verifying.'); return; }
 
       tBtn.disabled = vBtn.disabled = true;
       status.className = 'ai-status loading';
-      status.textContent = '⏳ AI audio sun raha hai aur script tayyar kar raha hai... (30–60 seconds lag sakte hain)';
+      status.textContent = 'Processing audio with AI... Please wait 30–60 seconds depending on file length.';
 
       try {
         const base64Audio = await fileToBase64(selectedAudioFile);
         const mimeType = selectedAudioFile.type || 'audio/mp3';
+        const langInstruction = lang === 'Auto-Detect'
+          ? 'automatically detect the spoken language(s) in the audio (including Urdu, English, Arabic, Hindi, or mixed speech) and keep the exact original language script'
+          : `use exact ${lang} script`;
+
         const prompt = mode === 'transcribe'
-          ? 'Listen to this audio carefully and transcribe it word-for-word in exact Urdu script with proper punctuation and clean paragraphs. Do not add any extra commentary, summary, or intro — only return the exact transcript.'
-          : `Listen to this audio carefully and verify the following draft transcript (generated by Buzz). Fix all wrong words, missing words, spelling mistakes, and punctuation strictly according to what is actually spoken in the audio. Return ONLY the corrected final Urdu script without any extra explanation.\n\nDraft transcript:\n${textEl.value}`;
+          ? `Listen to this audio carefully and transcribe it word-for-word. ${langInstruction} with proper punctuation and clean paragraphs. Return ONLY the transcript without any extra commentary.`
+          : `Listen to this audio carefully and verify the following draft transcript. Correct all wrong words, missing words, spelling errors, and punctuation strictly matching what is spoken in the audio. ${langInstruction}. Return ONLY the corrected script.\n\nDraft transcript:\n${textEl.value}`;
 
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
@@ -348,26 +377,38 @@
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || 'API Error');
+        if (!res.ok) throw new Error(data.error?.message || 'API request failed.');
 
         const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!resultText) throw new Error('AI se koi text wapis nahi aaya.');
+        if (!resultText) throw new Error('No transcript returned by AI.');
 
         textEl.value = resultText.trim();
         updVerify();
+
+        // Auto RTL Detection for Urdu/Arabic
+        if (/[\u0600-\u06FF]/.test(resultText)) {
+          isRTL = true;
+          localStorage.setItem('scl_rtl', true);
+          applyRTL();
+        } else if (lang === 'Auto-Detect') {
+          isRTL = false;
+          localStorage.setItem('scl_rtl', false);
+          applyRTL();
+        }
+
         status.className = 'ai-status success';
         status.textContent = mode === 'transcribe'
-          ? '✅ Mukammal! AI ne audio sun kar exact script neeche likh diya hai.'
-          : '✅ Mukammal! AI ne Buzz script verify aur fix kar diya hai.';
+          ? 'Done! Audio transcription completed successfully.'
+          : 'Done! Draft script verified and corrected successfully.';
       } catch (err) {
         status.className = 'ai-status error';
-        status.textContent = '❌ Masla aaya: ' + err.message;
+        status.textContent = 'Error: ' + err.message;
       } finally {
         tBtn.disabled = vBtn.disabled = false;
       }
     }
 
-    // Tab 2: Speech Recognition
+    // Tab 2: Live Speech Recognition
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRec) {
       const rec = new SpeechRec();
@@ -382,7 +423,7 @@
       document.getElementById('stopRec').addEventListener('click', () => rec.stop());
     }
 
-    // Tab 3: TTS
+    // Tab 3: Text-to-Speech
     const loadVoices = () => document.getElementById('ttsVoice').innerHTML = speechSynthesis.getVoices().map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join('');
     speechSynthesis.onvoiceschanged = loadVoices; loadVoices();
     document.getElementById('ttsRate').addEventListener('input', (e) => document.getElementById('ttsRateVal').textContent = parseFloat(e.target.value).toFixed(1) + 'x');
