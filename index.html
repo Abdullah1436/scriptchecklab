@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScriptCheckLab - AI Audio Transcription & Script Verification</title>
-  <meta name="description" content="Free online and offline AI tool to transcribe audio files (MP3/WAV/M4A) and verify draft scripts with precision. Includes automatic browser-side audio compression and auto-detects Urdu, English, Arabic, and Hindi." />
+  <title>ScriptCheckLab v2 - AI Audio Transcription, Script Verification & Diff Tool</title>
+  <meta name="description" content="Free client-side AI tool to transcribe audio files (MP3/WAV/M4A), upload draft scripts (.TXT/.SRT/.VTT/.DOCX), verify with custom prompts, compare diffs, and export RTL Word (.DOCX) documents." />
+  <meta name="keywords" content="Urdu Audio Transcription, Script Verification Tool, Audio to Text, Offline Audio Compressor, Diff Comparison, DOCX Export, Live Speech to Text" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#4f46e5" />
+  <!-- Mammoth.js for client-side .DOCX reading -->
+  <script src="https://unpkg.com/mammoth/mammoth.browser.min.js"></script>
   <style>
     :root {
       --primary: #4f46e5;
@@ -19,24 +22,32 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --danger: #dc2626;
+      --amber: #d97706;
+      --diff-add-bg: #dcfce7;
+      --diff-add-text: #166534;
+      --diff-del-bg: #fee2e2;
+      --diff-del-text: #991b1b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; }
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 1020px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .brand h1 { font-size: 1.55rem; color: var(--primary); letter-spacing: -0.02em; }
+    .brand h1 { font-size: 1.6rem; color: var(--primary); letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .version-pill { font-size: 0.7rem; background: #e0e7ff; color: var(--primary); padding: 2px 8px; border-radius: 999px; font-weight: 700; }
     .brand p { font-size: 0.85rem; color: var(--muted); }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge { font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #dcfce7; color: #166534; }
     .badge.offline { background: #fee2e2; color: #991b1b; }
-    button { cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; transition: 0.15s; }
+    button { cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text); padding: 8px 13px; border-radius: 8px; font-size: 0.88rem; font-weight: 500; transition: 0.15s; }
     button:hover:not(:disabled) { background: #f1f5f9; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     button.primary:hover:not(:disabled) { background: var(--primary-hover); }
     button.ai-btn { background: var(--ai); color: #fff; border-color: var(--ai); font-weight: 600; }
     button.ai-btn:hover:not(:disabled) { background: var(--ai-hover); }
     button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.preset-btn { font-size: 0.78rem; padding: 5px 10px; background: #f1f5f9; border-color: #cbd5e1; }
+    button.preset-btn:hover { background: #e0e7ff; border-color: var(--primary); color: var(--primary); }
     button.active-speed { background: var(--primary); color: #fff; border-color: var(--primary); }
     .ad-space { background: #f1f5f9; color: #64748b; text-align: center; padding: 14px; border-radius: 8px; font-size: 0.8rem; margin: 14px 0; border: 1px dashed #cbd5e1; }
     .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
@@ -48,13 +59,24 @@
     .panel h2 { font-size: 1.25rem; margin-bottom: 4px; }
     .panel .desc { font-size: 0.88rem; color: var(--muted); }
     .box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
-    .box label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
+    .box label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .api-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input[type="password"], input[type="text"], select, input[type="file"] { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; background: #fff; }
+    input[type="password"], input[type="text"], select, input[type="file"] { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.88rem; background: #fff; }
     .api-row input { flex: 1; min-width: 220px; }
-    textarea { width: 100%; min-height: 220px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1.05rem; resize: vertical; margin-bottom: 6px; line-height: 1.8; }
-    textarea.rtl { direction: rtl; text-align: right; font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1.2rem; }
-    .stats { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+    textarea { width: 100%; min-height: 220px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1.02rem; resize: vertical; margin-bottom: 6px; line-height: 1.75; }
+    textarea.rtl, .rtl-box { direction: rtl; text-align: right; font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1.22rem; line-height: 1.9; }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; border-bottom: 2px solid var(--border); padding-bottom: 8px; align-items: center; }
+    .subtab-btn { padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 0.86rem; background: #f1f5f9; border: 1px solid var(--border); position: relative; }
+    .subtab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .notif-badge { background: #10b981; color: #fff; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; margin-left: 6px; display: none; }
+    .subpanel { display: none; padding-top: 10px; }
+    .subpanel.active { display: block; }
+    .diff-viewer { min-height: 200px; max-height: 400px; overflow-y: auto; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: #fff; white-space: pre-wrap; line-height: 1.85; font-size: 1rem; margin-bottom: 8px; }
+    .diff-add { background: var(--diff-add-bg); color: var(--diff-add-text); padding: 1px 3px; border-radius: 3px; font-weight: 600; }
+    .diff-del { background: var(--diff-del-bg); color: var(--diff-del-text); text-decoration: line-through; padding: 1px 3px; border-radius: 3px; }
+    .ts-link { color: var(--primary); font-weight: 700; cursor: pointer; text-decoration: underline; margin-right: 4px; background: #e0e7ff; padding: 1px 5px; border-radius: 4px; font-size: 0.82rem; }
+    .stats { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
     .ai-status { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; display: none; }
     .ai-status.loading { display: block; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
@@ -63,18 +85,30 @@
     audio { width: 100%; margin: 10px 0; }
     .speed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
     .speed-btn { padding: 5px 10px; font-size: 0.82rem; }
+    .dict-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+    .dict-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .dict-chip { background: #e2e8f0; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; }
+    .dict-chip span.x { cursor: pointer; color: var(--danger); font-weight: bold; }
+    .toggle-group { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; font-size: 0.85rem; }
+    .toggle-group label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+    .info-section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 20px; }
+    .info-section h3 { color: var(--primary); margin-bottom: 8px; font-size: 1.1rem; }
+    .info-section p, .info-section li { font-size: 0.9rem; color: #334155; margin-bottom: 6px; }
+    .info-section ul { padding-left: 20px; margin-bottom: 10px; }
     footer { text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); }
     footer a { color: var(--primary); text-decoration: none; margin: 0 6px; }
     footer a:hover { text-decoration: underline; }
-    @media (max-width: 650px) { .tabs { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) {
+      .tabs, .grid-2 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div class="brand">
-        <h1>ScriptCheckLab</h1>
-        <p>AI Audio Transcription • Script Verification • Offline Audio Player</p>
+        <h1>ScriptCheckLab <span class="version-pill">v2.0 PRO</span></h1>
+        <p>AI Audio Transcription • Script Verification • Visual Diff • DOCX Export</p>
       </div>
       <div class="header-actions">
         <span id="statusBadge" class="badge">Online</span>
@@ -83,7 +117,7 @@
     </header>
 
     <!-- AdSense Top Banner -->
-    <div class="ad-space">Advertisement Space</div>
+    <div class="ad-space">Advertisement Space (Top Leaderboard)</div>
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="verify">1. AI Transcribe &amp; Verify</button>
@@ -91,38 +125,49 @@
       <button class="tab-btn" data-tab="tts">3. Text-to-Speech</button>
     </div>
 
-    <!-- Tab 1: AI Audio Transcribe & Verify -->
+    <!-- ==================== TAB 1: AI TRANSCRIBE & VERIFY ==================== -->
     <section id="tab-verify" class="panel active">
       <div class="panel-header">
         <div>
           <h2>AI Audio Transcription &amp; Script Verification</h2>
-          <p class="desc">Upload any audio file (MP3, WAV, M4A, OGG). Large files over 18 MB are automatically compressed right in your browser for privacy and speed.</p>
+          <p class="desc">Upload audio and/or a draft script file (.TXT, .SRT, .VTT, .DOCX). Compare original vs. verified output side-by-side with visual diff highlighting.</p>
         </div>
-        <button type="button" onclick="toggleApiSettings()" id="apiToggleBtn" style="font-size:0.85rem; white-space:nowrap;">⚙️ API Settings</button>
+        <button type="button" onclick="toggleBox('apiKeyBox', this, '⚙️ API Settings', '✖ Hide API Settings')" style="font-size:0.84rem; white-space:nowrap;">⚙️ API Settings</button>
       </div>
 
-      <!-- Hidden Gemini API Key Box -->
+      <!-- API Key Settings -->
       <div class="box" id="apiKeyBox" style="display:none;">
-        <label for="apiKeyInput">Gemini API Key (Saved locally in your browser — never shared with any server)</label>
+        <label for="apiKeyInput">Gemini API Key (Saved locally in your browser — 100% private)</label>
         <div class="api-row">
           <input id="apiKeyInput" type="password" placeholder="Paste your Gemini API key here..." />
           <button type="button" class="primary" onclick="saveApiKey()">Save Key</button>
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:0.85rem;color:var(--primary);text-decoration:none;font-weight:600;">Get Free API Key →</a>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:0.84rem;color:var(--primary);text-decoration:none;font-weight:600;">Get Free API Key →</a>
         </div>
         <div id="keyMsg" style="font-size:0.8rem;color:var(--muted);margin-top:4px;"></div>
       </div>
 
-      <!-- Audio Upload & Player -->
+      <!-- Uploads Grid: Audio + Script File -->
+      <div class="grid-2">
+        <div class="box">
+          <label for="audioFileInput">1. Upload Audio File (MP3, WAV, M4A, OGG)</label>
+          <input id="audioFileInput" type="file" accept="audio/*" style="width:100%;" />
+          <div id="audioFileName" style="font-size:0.78rem;color:var(--muted);margin-top:6px;">Auto-compresses large files (&gt;18 MB) in browser.</div>
+        </div>
+        <div class="box">
+          <label for="scriptFileInput">2. Upload Draft Script (.TXT, .SRT, .VTT, .DOCX)</label>
+          <input id="scriptFileInput" type="file" accept=".txt,.srt,.vtt,.docx" style="width:100%;" />
+          <div id="scriptFileName" style="font-size:0.78rem;color:var(--muted);margin-top:6px;">Loads directly into the <strong>Original Draft</strong> tab (no copy-paste needed).</div>
+        </div>
+      </div>
+
+      <!-- Audio Player -->
       <div class="box">
-        <label for="audioFileInput">Upload Audio File (MP3, WAV, M4A, OGG — Auto-Compresses Large Files)</label>
-        <input id="audioFileInput" type="file" accept="audio/*" />
-        <div id="audioFileName" style="font-size:0.82rem;color:var(--muted);margin-top:6px;">Shortcuts: <strong>Ctrl + Space</strong> (Play/Pause) • <strong>Alt + Left / Right</strong> (-5s / +5s)</div>
         <audio id="verifyPlayer" controls></audio>
         <div class="speed-controls">
           <button type="button" class="speed-btn" id="seekBackBtn">⏪ -5s</button>
           <button type="button" class="speed-btn primary" id="playPauseBtn">▶ Play / Pause</button>
           <button type="button" class="speed-btn" id="seekFwdBtn">+5s ⏩</button>
-          <span style="font-size:0.85rem;color:var(--muted);margin-left:8px;">Speed:</span>
+          <span style="font-size:0.82rem;color:var(--muted);margin-left:6px;">Speed:</span>
           <button type="button" class="speed-btn" data-speed="0.5">0.5x</button>
           <button type="button" class="speed-btn" data-speed="0.75">0.75x</button>
           <button type="button" class="speed-btn active-speed" data-speed="1">1x</button>
@@ -130,10 +175,41 @@
           <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
           <button type="button" class="speed-btn" data-speed="2">2x</button>
         </div>
+        <div style="font-size:0.76rem;color:var(--muted);margin-top:6px;">Shortcuts: <strong>Ctrl + Space</strong> (Play/Pause) • <strong>Alt + Left / Right</strong> (-5s / +5s) • Click any <strong>[MM:SS]</strong> timestamp to seek!</div>
       </div>
 
-      <!-- AI Controls -->
-      <div class="actions" style="margin-bottom:10px;">
+      <!-- Collapsible Custom Prompt & Dictionary -->
+      <div class="actions" style="margin-bottom:8px;">
+        <button type="button" onclick="toggleBox('customPromptBox', this, '📝 Custom Prompt & Presets', '✖ Hide Prompt Box')">📝 Custom Prompt &amp; Presets</button>
+        <button type="button" onclick="toggleBox('dictBox', this, '📖 Custom Dictionary (Find & Replace)', '✖ Hide Dictionary')">📖 Custom Dictionary (Find &amp; Replace)</button>
+      </div>
+
+      <!-- Custom Prompt Box -->
+      <div class="box" id="customPromptBox" style="display:none;">
+        <label for="customPrompt">Custom Instructions / Prompt (Attached to AI request)</label>
+        <div class="actions" style="margin-bottom:8px; margin-top:0;">
+          <button type="button" class="preset-btn" onclick="applyPreset('dars')">Dars-e-Quran / Lecture Format</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('strict')">Strict Word-by-Word Fix</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('grammar')">Grammar &amp; Punctuation Only</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('summary')">Clean Summary Mode</button>
+        </div>
+        <textarea id="customPrompt" style="min-height:80px; font-size:0.9rem;" placeholder="e.g., Put Quranic verses in brackets, label speakers as 'Speaker 1:', keep Roman Urdu terms intact..."></textarea>
+      </div>
+
+      <!-- Custom Dictionary Box -->
+      <div class="box" id="dictBox" style="display:none;">
+        <label>Custom Dictionary (Save frequent spelling corrections)</label>
+        <div class="dict-row">
+          <input type="text" id="dictFind" placeholder="Find word (e.g., Taariq)" style="flex:1;" />
+          <input type="text" id="dictReplace" placeholder="Replace with (e.g., Tariq)" style="flex:1;" />
+          <button type="button" class="primary" onclick="addDictRule()">+ Add</button>
+          <button type="button" onclick="applyDictToEditor()">Apply to Draft</button>
+        </div>
+        <div id="dictList" class="dict-list"></div>
+      </div>
+
+      <!-- AI Action Bar -->
+      <div class="actions" style="margin-top:10px; margin-bottom:10px;">
         <select id="aiLang" title="Output Language">
           <option value="Auto-Detect" selected>✨ Auto-Detect Language</option>
           <option value="Urdu">Urdu (اردو)</option>
@@ -146,21 +222,57 @@
       </div>
       <div id="aiStatus" class="ai-status"></div>
 
-      <label for="verifyText" style="display:block;font-size:0.9rem;font-weight:600;margin-top:12px;margin-bottom:6px;">Transcript / Draft Script Editor</label>
-      <textarea id="verifyText" placeholder="Paste your draft transcript here to verify against the audio, or leave blank and click 'Auto Transcribe Audio'..."></textarea>
-      <div class="stats" id="verifyStats">0 words • 0 characters</div>
-      <div class="actions">
-        <button type="button" onclick="copyText('verifyText')">Copy Text</button>
-        <button type="button" onclick="downloadTxt('verifyText', 'scriptchecklab-transcript.txt')">Download .TXT</button>
-        <button type="button" onclick="cleanSpaces('verifyText')">Clean Extra Spaces</button>
-        <button type="button" onclick="clearBox('verifyText')">Clear</button>
+      <!-- 2-TAB EDITOR SYSTEM: Original Draft vs Verified Result -->
+      <div class="subtabs">
+        <button type="button" class="subtab-btn active" id="subtabDraftBtn" onclick="switchSubtab('draft')">Tab 1: Original Draft</button>
+        <button type="button" class="subtab-btn" id="subtabResultBtn" onclick="switchSubtab('result')">Tab 2: Verified Result <span id="resultBadge" class="notif-badge">NEW</span></button>
+        <button type="button" class="subtab-btn" id="subtabDiffBtn" onclick="switchSubtab('diff')">Compare (Visual Diff)</button>
+      </div>
+
+      <!-- Subtab 1: Original Draft -->
+      <div id="subpanel-draft" class="subpanel active">
+        <textarea id="draftText" placeholder="Paste your original draft script here, OR upload a .TXT / .SRT / .VTT / .DOCX file above..."></textarea>
+        <div class="stats" id="draftStats">0 words • 0 characters</div>
+        <div class="actions">
+          <button type="button" onclick="copyText('draftText')">Copy Draft</button>
+          <button type="button" onclick="downloadTxt('draftText', 'original-draft.txt')">Download .TXT</button>
+          <button type="button" onclick="cleanSpaces('draftText')">Clean Extra Spaces</button>
+          <button type="button" onclick="clearBox('draftText')">Clear Draft</button>
+        </div>
+      </div>
+
+      <!-- Subtab 2: Verified Result -->
+      <div id="subpanel-result" class="subpanel">
+        <textarea id="resultText" placeholder="Your AI-verified & corrected transcript will appear here without overwriting your original draft..."></textarea>
+        <div class="stats" id="resultStats">0 words • 0 characters</div>
+        <div class="actions">
+          <button type="button" class="primary" onclick="copyText('resultText')">Copy Result</button>
+          <button type="button" onclick="downloadTxt('resultText', 'scriptchecklab-verified.txt')">Download .TXT</button>
+          <button type="button" class="ai-btn" onclick="downloadDocx('resultText', 'scriptchecklab-verified.doc')">Download .DOCX (RTL Ready)</button>
+          <button type="button" onclick="cleanSpaces('resultText')">Clean Extra Spaces</button>
+          <button type="button" onclick="clearBox('resultText')">Clear Result</button>
+        </div>
+      </div>
+
+      <!-- Subtab 3: Visual Diff / Compare Mode -->
+      <div id="subpanel-diff" class="subpanel">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
+          Changes highlighted: <span class="diff-add">Green = Added / Fixed</span> &nbsp;•&nbsp; <span class="diff-del">Red = Removed</span> &nbsp;•&nbsp; Click any <strong>[MM:SS]</strong> timestamp to jump audio.
+        </p>
+        <div id="diffViewer" class="diff-viewer">Run "Verify &amp; Fix Draft Script" to see the visual comparison here.</div>
       </div>
     </section>
 
-    <!-- Tab 2: Live Speech-to-Text -->
+    <!-- ==================== TAB 2: LIVE SPEECH-TO-TEXT ==================== -->
     <section id="tab-stt" class="panel">
-      <h2>Live Speech-to-Text</h2>
-      <p class="desc">Dictate directly using your microphone. Works best in Google Chrome and Microsoft Edge.</p>
+      <h2>Live Speech-to-Text (With Advance Mic Tools)</h2>
+      <p class="desc">Dictate directly using your microphone. Best supported in Google Chrome and Microsoft Edge.</p>
+      <div class="toggle-group">
+        <label><input type="checkbox" id="sttAutoTs" checked /> Auto-Timestamping [MM:SS]</label>
+        <label><input type="checkbox" id="sttVoiceCmd" checked /> Voice Commands ("new line", "full stop", "comma")</label>
+        <label><input type="checkbox" id="sttFillerClean" checked /> Auto Filler-Word Cleaner (uh, um, matlab)</label>
+        <label><input type="checkbox" id="sttRecordAudio" /> Record Audio Backup (.WAV/WEBM)</label>
+      </div>
       <div class="actions" style="margin-bottom:10px;">
         <select id="sttLang">
           <option value="en-US">English (US)</option>
@@ -170,6 +282,7 @@
         </select>
         <button id="startRec" class="primary" type="button">Start Recording</button>
         <button id="stopRec" class="danger" type="button" disabled>Stop</button>
+        <button id="dlMicAudioBtn" type="button" disabled>Download Recorded Audio</button>
         <span id="recState" style="font-size:0.85rem;color:var(--muted);">Idle</span>
       </div>
       <textarea id="sttOutput" placeholder="Your live speech transcript will appear here..."></textarea>
@@ -177,10 +290,12 @@
       <div class="actions">
         <button type="button" onclick="copyText('sttOutput')">Copy Text</button>
         <button type="button" onclick="downloadTxt('sttOutput', 'scriptchecklab-mic.txt')">Download .TXT</button>
+        <button type="button" class="ai-btn" onclick="downloadDocx('sttOutput', 'scriptchecklab-mic.doc')">Download .DOCX</button>
+        <button type="button" onclick="clearBox('sttOutput')">Clear</button>
       </div>
     </section>
 
-    <!-- Tab 3: Text-to-Speech -->
+    <!-- ==================== TAB 3: TEXT-TO-SPEECH ==================== -->
     <section id="tab-tts" class="panel">
       <h2>Text-to-Speech Reader</h2>
       <p class="desc">Listen to any script aloud using your browser's built-in offline voices.</p>
@@ -195,15 +310,28 @@
       <div class="stats" id="ttsStats">0 words • 0 characters</div>
     </section>
 
-    <!-- AdSense Footer Banner -->
-    <div class="ad-space">Advertisement Space</div>
+    <!-- AdSense Mid/Bottom Banner -->
+    <div class="ad-space">Advertisement Space (Bottom Banner)</div>
+
+    <!-- AdSense-Ready Content / SEO Guide Section -->
+    <section class="info-section" id="guide">
+      <h3>How ScriptCheckLab Works &amp; Privacy Guarantee</h3>
+      <p><strong>ScriptCheckLab</strong> is a fast, browser-based audio transcription and script verification workspace designed for lecture editors, researchers, podcasters, and multilingual transcribers working with Urdu, English, Arabic, and Hindi.</p>
+      <ul>
+        <li><strong>100% Client-Side Privacy:</strong> Your audio files, draft scripts, and API key never leave your device to any third-party server controlled by us. Everything is saved locally using browser storage.</li>
+        <li><strong>Automatic Browser Audio Compression:</strong> Audio files larger than 18 MB are automatically downsampled to mono 8kHz WAV right inside your browser for faster processing.</li>
+        <li><strong>Side-by-Side Comparison:</strong> Upload your raw <code>.TXT</code>, <code>.SRT</code>, <code>.VTT</code>, or <code>.DOCX</code> script into <em>Tab 1 (Original Draft)</em>, verify against the audio, review edits inside <em>Tab 2 (Verified Result)</em>, and inspect every word change in <em>Compare (Visual Diff)</em>.</li>
+        <li><strong>Direct Word Export:</strong> Download your finalized Urdu or English script directly as a formatted Word document with full RTL and Jameel Noori Nastaleeq font support.</li>
+      </ul>
+    </section>
 
     <footer>
       <p>© 2026 ScriptCheckLab. All Rights Reserved. • 100% Client-Side Privacy</p>
       <p style="margin-top:6px;">
-        <a href="about.html">About</a> •
+        <a href="about.html">About Us</a> •
         <a href="privacy.html">Privacy Policy</a> •
-        <a href="contact.html">Contact</a>
+        <a href="terms.html">Terms of Service</a> •
+        <a href="contact.html">Contact Us</a>
       </p>
     </footer>
   </div>
@@ -223,7 +351,7 @@
     window.addEventListener('offline', updateStatus);
     updateStatus();
 
-    // Tabs
+    // Main Tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -233,12 +361,33 @@
       });
     });
 
+    // Subtabs (Original Draft / Verified Result / Visual Diff)
+    function switchSubtab(name) {
+      document.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.subpanel').forEach(p => p.classList.remove('active'));
+      document.getElementById('subtab' + name.charAt(0).toUpperCase() + name.slice(1) + 'Btn').classList.add('active');
+      document.getElementById('subpanel-' + name).classList.add('active');
+      if (name === 'result') document.getElementById('resultBadge').style.display = 'none';
+      if (name === 'diff') renderVisualDiff();
+    }
+
+    // Generic Collapsible Toggle
+    function toggleBox(boxId, btn, showLabel, hideLabel) {
+      const box = document.getElementById(boxId);
+      const isHidden = box.style.display === 'none';
+      box.style.display = isHidden ? 'block' : 'none';
+      if (btn) btn.textContent = isHidden ? hideLabel : showLabel;
+    }
+
     // RTL Toggle
     let isRTL = localStorage.getItem('scl_rtl') === 'true';
     const rtlBtn = document.getElementById('rtlToggle');
     const applyRTL = () => {
       rtlBtn.textContent = 'RTL: ' + (isRTL ? 'ON' : 'OFF');
-      document.querySelectorAll('textarea').forEach(el => el.classList.toggle('rtl', isRTL));
+      document.querySelectorAll('textarea').forEach(el => {
+        if (el.id !== 'customPrompt') el.classList.toggle('rtl', isRTL);
+      });
+      document.getElementById('diffViewer').classList.toggle('rtl-box', isRTL);
     };
     rtlBtn.addEventListener('click', () => {
       isRTL = !isRTL;
@@ -250,25 +399,46 @@
     // Auto-Save Text Boxes
     function bindBox(id, statsId) {
       const el = document.getElementById(id);
-      const st = document.getElementById(statsId);
+      const st = statsId ? document.getElementById(statsId) : null;
       el.value = localStorage.getItem('scl_' + id) || '';
       const update = () => {
         localStorage.setItem('scl_' + id, el.value);
-        const words = el.value.trim() ? el.value.trim().split(/\s+/).length : 0;
-        st.textContent = `${words} words • ${el.value.length} characters`;
+        if (st) {
+          const words = el.value.trim() ? el.value.trim().split(/\s+/).length : 0;
+          st.textContent = `${words} words • ${el.value.length} characters`;
+        }
       };
       el.addEventListener('input', update);
       update();
       return update;
     }
-    const updVerify = bindBox('verifyText', 'verifyStats');
+    const updDraft = bindBox('draftText', 'draftStats');
+    const updResult = bindBox('resultText', 'resultStats');
     const updStt = bindBox('sttOutput', 'sttStats');
     bindBox('ttsInput', 'ttsStats');
+    bindBox('customPrompt', null);
 
+    // Helpers: Copy, TXT Download, DOCX Download, Clean, Clear
     function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).value).then(() => alert('Copied to clipboard!')); }
     function downloadTxt(id, filename) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([document.getElementById(id).value], { type: 'text/plain;charset=utf-8' }));
+      a.download = filename;
+      a.click();
+    }
+    function downloadDocx(id, filename) {
+      const raw = document.getElementById(id).value;
+      const dir = isRTL ? 'rtl' : 'ltr';
+      const font = isRTL ? "'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', Arial" : "Calibri, Arial, sans-serif";
+      const escaped = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+      const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>ScriptCheckLab Export</title></head>
+        <body style="direction:${dir}; text-align:${isRTL ? 'right' : 'left'}; font-family:${font}; font-size:${isRTL ? '16pt' : '11pt'}; line-height:1.8;">
+          ${escaped}
+        </body></html>`;
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
       a.download = filename;
       a.click();
     }
@@ -278,22 +448,63 @@
       el.dispatchEvent(new Event('input'));
     }
     function clearBox(id) {
-      if (confirm('Are you sure you want to clear this text box?')) {
+      if (confirm('Are you sure you want to clear this editor?')) {
         const el = document.getElementById(id);
         el.value = '';
         el.dispatchEvent(new Event('input'));
       }
     }
 
-    // API Key Toggle & Management
-    function toggleApiSettings() {
-      const box = document.getElementById('apiKeyBox');
-      const btn = document.getElementById('apiToggleBtn');
-      const isHidden = box.style.display === 'none';
-      box.style.display = isHidden ? 'block' : 'none';
-      btn.textContent = isHidden ? '✖ Hide API Settings' : '⚙️ API Settings';
+    // Custom Prompt Presets
+    const PRESETS = {
+      dars: 'Format as a structured Islamic lecture / Dars-e-Quran transcript. Keep speaker labels clearly separated, wrap Quranic translations in quotes with Surah/Ayah references if spoken, and preserve respectful honorifics.',
+      strict: 'Strictly transcribe word-for-word without summarizing or skipping any spoken phrase. Correct only clear spelling and punctuation mistakes.',
+      grammar: 'Fix grammar, punctuation, paragraph breaks, and spelling errors only. Do not alter the original wording or style.',
+      summary: 'Produce a clean, well-structured summary with concise bullet points capturing all key takeaways from the audio.'
+    };
+    function applyPreset(key) {
+      const cp = document.getElementById('customPrompt');
+      cp.value = PRESETS[key] || '';
+      cp.dispatchEvent(new Event('input'));
     }
 
+    // Custom Dictionary (Find & Replace)
+    let dictRules = JSON.parse(localStorage.getItem('scl_dict') || '[]');
+    function renderDict() {
+      const container = document.getElementById('dictList');
+      container.innerHTML = dictRules.map((r, i) =>
+        `<div class="dict-chip"><strong>${r.find}</strong> → ${r.replace} <span class="x" onclick="removeDictRule(${i})">×</span></div>`
+      ).join('');
+    }
+    function addDictRule() {
+      const f = document.getElementById('dictFind').value.trim();
+      const r = document.getElementById('dictReplace').value.trim();
+      if (!f) return;
+      dictRules.push({ find: f, replace: r });
+      localStorage.setItem('scl_dict', JSON.stringify(dictRules));
+      document.getElementById('dictFind').value = '';
+      document.getElementById('dictReplace').value = '';
+      renderDict();
+    }
+    function removeDictRule(idx) {
+      dictRules.splice(idx, 1);
+      localStorage.setItem('scl_dict', JSON.stringify(dictRules));
+      renderDict();
+    }
+    function applyDictToEditor() {
+      const el = document.getElementById('draftText');
+      let text = el.value;
+      dictRules.forEach(rule => {
+        const escaped = rule.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        text = text.replace(new RegExp(escaped, 'g'), rule.replace);
+      });
+      el.value = text;
+      updDraft();
+      alert('Custom dictionary replacements applied to Original Draft!');
+    }
+    renderDict();
+
+    // API Key Management
     const apiKeyInput = document.getElementById('apiKeyInput');
     const keyMsg = document.getElementById('keyMsg');
     apiKeyInput.value = localStorage.getItem('scl_gemini_key') || '';
@@ -303,10 +514,9 @@
       if (!k) { alert('Please enter your Gemini API key first.'); return; }
       localStorage.setItem('scl_gemini_key', k);
       keyMsg.textContent = 'API key saved successfully.';
-      setTimeout(() => { toggleApiSettings(); }, 700);
     }
 
-    // Audio Player
+    // Audio Upload & Player
     const audioInput = document.getElementById('audioFileInput');
     const audioPlayer = document.getElementById('verifyPlayer');
     const audioName = document.getElementById('audioFileName');
@@ -320,12 +530,37 @@
       objUrl = URL.createObjectURL(selectedAudioFile);
       audioPlayer.src = objUrl;
       const mb = (selectedAudioFile.size / (1024 * 1024)).toFixed(2);
-      const note = selectedAudioFile.size > 18 * 1024 * 1024
-        ? ' — will auto-compress in browser when AI runs'
-        : '';
+      const note = selectedAudioFile.size > 18 * 1024 * 1024 ? ' — will auto-compress when AI runs' : '';
       audioName.textContent = `Loaded: ${selectedAudioFile.name} (${mb} MB)${note}`;
     });
 
+    // Script File Upload (.TXT, .SRT, .VTT, .DOCX)
+    document.getElementById('scriptFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const nameBox = document.getElementById('scriptFileName');
+      const ext = file.name.split('.').pop().toLowerCase();
+      try {
+        let extracted = '';
+        if (ext === 'docx') {
+          if (typeof mammoth === 'undefined') throw new Error('DOCX reader library still loading. Check internet connection.');
+          const buf = await file.arrayBuffer();
+          const res = await mammoth.extractRawText({ arrayBuffer: buf });
+          extracted = res.value;
+        } else {
+          extracted = await file.text();
+        }
+        document.getElementById('draftText').value = extracted;
+        updDraft();
+        if (/[\u0600-\u06FF]/.test(extracted)) { isRTL = true; localStorage.setItem('scl_rtl', true); applyRTL(); }
+        nameBox.innerHTML = `Loaded: <strong>${file.name}</strong> into Original Draft.`;
+        switchSubtab('draft');
+      } catch (err) {
+        nameBox.textContent = 'Error reading file: ' + err.message;
+      }
+    });
+
+    // Player Controls & Shortcuts
     const togglePlay = () => { if (audioPlayer.src) audioPlayer.paused ? audioPlayer.play() : audioPlayer.pause(); };
     document.getElementById('playPauseBtn').addEventListener('click', togglePlay);
     document.getElementById('seekBackBtn').addEventListener('click', () => audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - 5));
@@ -344,81 +579,93 @@
       if (e.altKey && e.code === 'ArrowRight') { e.preventDefault(); audioPlayer.currentTime = Math.min(audioPlayer.duration || 0, audioPlayer.currentTime + 5); }
     });
 
-    // Browser-Side Automatic Audio Compression (Mono 8kHz PCM WAV — Ideal for Speech & Gemini AI)
+    // Word-level Visual Diff + Clickable [MM:SS] Timestamps
+    function renderVisualDiff() {
+      const oldText = document.getElementById('draftText').value.trim();
+      const newText = document.getElementById('resultText').value.trim();
+      const viewer = document.getElementById('diffViewer');
+      if (!newText) { viewer.textContent = 'Run "Verify & Fix Draft Script" to see the visual comparison here.'; return; }
+
+      const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const linkifyTs = html => html.replace(/\[(\d{1,2}):(\d{2})\]/g, (_, m, s) => {
+        const secs = parseInt(m, 10) * 60 + parseInt(s, 10);
+        return `<span class="ts-link" onclick="seekTo(${secs})">[${m}:${s}]</span>`;
+      });
+
+      if (!oldText) { viewer.innerHTML = linkifyTs(escapeHtml(newText)); return; }
+
+      const a = oldText.split(/\s+/);
+      const b = newText.split(/\s+/);
+      const dp = Array(a.length + 1).fill(null).map(() => Array(b.length + 1).fill(0));
+      for (let i = a.length - 1; i >= 0; i--) {
+        for (let j = b.length - 1; j >= 0; j--) {
+          dp[i][j] = (a[i] === b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      let i = 0, j = 0, out = [];
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { out.push(escapeHtml(a[i])); i++; j++; }
+        else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push(`<span class="diff-del">${escapeHtml(a[i])}</span>`); i++; }
+        else { out.push(`<span class="diff-add">${escapeHtml(b[j])}</span>`); j++; }
+      }
+      while (i < a.length) { out.push(`<span class="diff-del">${escapeHtml(a[i])}</span>`); i++; }
+      while (j < b.length) { out.push(`<span class="diff-add">${escapeHtml(b[j])}</span>`); j++; }
+      viewer.innerHTML = linkifyTs(out.join(' '));
+    }
+
+    function seekTo(seconds) {
+      if (!audioPlayer.src) { alert('Please upload an audio file first.'); return; }
+      audioPlayer.currentTime = seconds;
+      audioPlayer.play().catch(() => {});
+    }
+
+    // Browser-Side Audio Compression
     async function compressAudioForAI(file) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioCtx();
-      const arrayBuf = await file.arrayBuffer();
-      const decoded = await ctx.decodeAudioData(arrayBuf);
+      const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
       await ctx.close();
-
-      // Target 8kHz mono for maximum speech size reduction (approx ~0.96 MB/min)
       const targetRate = 8000;
       const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
       const src = offline.createBufferSource();
       src.buffer = decoded;
       src.connect(offline.destination);
       src.start(0);
-      const rendered = await offline.startRendering();
-      const samples = rendered.getChannelData(0);
-
-      // Encode 16-bit PCM WAV
+      const samples = (await offline.startRendering()).getChannelData(0);
       const buf = new ArrayBuffer(44 + samples.length * 2);
       const view = new DataView(buf);
       const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + samples.length * 2, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // Mono
-      view.setUint32(24, targetRate, true);
-      view.setUint32(28, targetRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, samples.length * 2, true);
-
-      let offset = 44;
+      writeStr(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); writeStr(8, 'WAVE');
+      writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, targetRate, true); view.setUint32(28, targetRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      writeStr(36, 'data'); view.setUint32(40, samples.length * 2, true);
+      let off = 44;
       for (let i = 0; i < samples.length; i++) {
         const s = Math.max(-1, Math.min(1, samples[i]));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-        offset += 2;
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2;
       }
-
       return new Blob([buf], { type: 'audio/wav' });
     }
+    const blobToBase64 = blob => new Promise((res, rej) => {
+      const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(blob);
+    });
 
-    function blobToBase64(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    }
-
-    // Gemini AI Audio Processing with Auto-Compress, Auto-Detect Language & Auto-RTL
+    // Gemini AI Processing (Non-destructive: Writes to Tab 2 Verified Result!)
     async function runGeminiAI(mode) {
       const apiKey = localStorage.getItem('scl_gemini_key') || apiKeyInput.value.trim();
       const lang = document.getElementById('aiLang').value;
+      const customPrompt = document.getElementById('customPrompt').value.trim();
       const status = document.getElementById('aiStatus');
       const tBtn = document.getElementById('aiTranscribeBtn');
       const vBtn = document.getElementById('aiVerifyBtn');
-      const textEl = document.getElementById('verifyText');
+      const draftEl = document.getElementById('draftText');
+      const resultEl = document.getElementById('resultText');
 
-      if (!apiKey) {
-        toggleApiSettings();
-        alert('Please enter and save your Gemini API key first.');
-        return;
-      }
+      if (!apiKey) { document.getElementById('apiKeyBox').style.display = 'block'; alert('Please enter and save your Gemini API key first.'); return; }
       if (!selectedAudioFile) { alert('Please upload an audio file (MP3, WAV, M4A, or OGG) first.'); return; }
-      if (mode === 'verify' && !textEl.value.trim()) { alert('Please paste your draft transcript in the editor before verifying.'); return; }
+      if (mode === 'verify' && !draftEl.value.trim()) { alert('Please paste or upload a draft script in Tab 1 (Original Draft) before verifying.'); return; }
 
       tBtn.disabled = vBtn.disabled = true;
-
       try {
         let uploadBlob = selectedAudioFile;
         let mimeType = selectedAudioFile.type || 'audio/mp3';
@@ -426,95 +673,135 @@
 
         if (origMB > 18) {
           status.className = 'ai-status loading';
-          status.textContent = `Large audio detected (${origMB.toFixed(1)} MB). Auto-compressing in your browser... Please wait 15–30 seconds.`;
+          status.textContent = `Large audio detected (${origMB.toFixed(1)} MB). Auto-compressing in browser...`;
           uploadBlob = await compressAudioForAI(selectedAudioFile);
           mimeType = 'audio/wav';
-          const newMB = (uploadBlob.size / (1024 * 1024)).toFixed(1);
-          status.textContent = `Compressed to ${newMB} MB! Sending audio to Gemini AI... Please wait 30–60 seconds.`;
+          status.textContent = `Compressed to ${(uploadBlob.size / (1024 * 1024)).toFixed(1)} MB! Sending to Gemini AI...`;
         } else {
           status.className = 'ai-status loading';
-          status.textContent = 'Processing audio with AI... Please wait 30–60 seconds depending on file length.';
+          status.textContent = 'Processing audio with AI... Please wait 30–60 seconds.';
         }
 
         const base64Audio = await blobToBase64(uploadBlob);
         const langInstruction = lang === 'Auto-Detect'
-          ? 'automatically detect the spoken language(s) in the audio (including Urdu, English, Arabic, Hindi, or mixed speech) and keep the exact original language script'
+          ? 'automatically detect the spoken language(s) (Urdu, English, Arabic, Hindi, or mixed) and keep exact original script'
           : `use exact ${lang} script`;
 
+        const extraPrompt = customPrompt ? `\n\nAdditional Custom Instructions:\n${customPrompt}` : '';
         const prompt = mode === 'transcribe'
-          ? `Listen to this audio carefully and transcribe it word-for-word. ${langInstruction} with proper punctuation and clean paragraphs. Return ONLY the transcript without any extra commentary.`
-          : `Listen to this audio carefully and verify the following draft transcript. Correct all wrong words, missing words, spelling errors, and punctuation strictly matching what is spoken in the audio. ${langInstruction}. Return ONLY the corrected script.\n\nDraft transcript:\n${textEl.value}`;
+          ? `Listen to this audio carefully and transcribe it word-for-word. ${langInstruction} with proper punctuation and clean paragraphs. Return ONLY the transcript without extra commentary.${extraPrompt}`
+          : `Listen to this audio carefully and verify the following draft transcript. Correct all wrong words, missing words, spelling errors, and punctuation strictly matching what is spoken in the audio. ${langInstruction}. Return ONLY the corrected script.${extraPrompt}\n\nDraft transcript:\n${draftEl.value}`;
 
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: mimeType, data: base64Audio } }
-              ]
-            }]
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Audio } }] }]
           })
         });
-
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || 'API request failed.');
-
         const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!resultText) throw new Error('No transcript returned by AI.');
 
-        textEl.value = resultText.trim();
-        updVerify();
+        resultEl.value = resultText.trim();
+        updResult();
 
-        if (/[\u0600-\u06FF]/.test(resultText)) {
-          isRTL = true;
-          localStorage.setItem('scl_rtl', true);
-          applyRTL();
-        } else if (lang === 'Auto-Detect') {
-          isRTL = false;
-          localStorage.setItem('scl_rtl', false);
-          applyRTL();
-        }
+        if (/[\u0600-\u06FF]/.test(resultText)) { isRTL = true; localStorage.setItem('scl_rtl', true); applyRTL(); }
+        else if (lang === 'Auto-Detect') { isRTL = false; localStorage.setItem('scl_rtl', false); applyRTL(); }
+
+        document.getElementById('resultBadge').style.display = 'inline-block';
+        switchSubtab('result');
 
         status.className = 'ai-status success';
         status.textContent = mode === 'transcribe'
-          ? 'Done! Audio transcription completed successfully.'
-          : 'Done! Draft script verified and corrected successfully.';
-     } catch (err) {
+          ? 'Done! Audio transcribed into Tab 2 (Verified Result).'
+          : 'Done! Draft verified & saved to Tab 2 (Verified Result). Switch to Compare tab to inspect diffs!';
+      } catch (err) {
         status.className = 'ai-status error';
-        const msg = err.message || '';
-        if (msg.toLowerCase().includes('unable to decode') || msg.toLowerCase().includes('decode')) {
-          status.innerHTML = '<strong>File too large or unsupported for browser compression.</strong><br/>Please compress this audio to <strong>~14 MB</strong> using <a href="https://www.freeconvert.com/audio-compressor" target="_blank" rel="noopener" style="color:#991b1b;text-decoration:underline;font-weight:600;">FreeConvert Audio Compressor (Free)</a> and re-upload it here. All spoken words remain safe!';
-        } else if (msg.toLowerCase().includes('payload') || msg.toLowerCase().includes('size') || msg.toLowerCase().includes('413')) {
-          status.innerHTML = '<strong>Audio file exceeds the AI upload limit.</strong><br/>Please compress it to <strong>14 MB or less</strong> using <a href="https://www.freeconvert.com/audio-compressor" target="_blank" rel="noopener" style="color:#991b1b;text-decoration:underline;font-weight:600;">FreeConvert</a> (or split the lecture into Part 1 &amp; Part 2) and try again.';
-        } else {
-          status.textContent = 'Error: ' + msg;
-        }
+        status.textContent = 'Error: ' + (err.message || 'Unknown error');
       } finally {
         tBtn.disabled = vBtn.disabled = false;
       }
     }
 
-    // Tab 2: Live Speech Recognition
+    // ==================== TAB 2: LIVE SPEECH-TO-TEXT (ADVANCED) ====================
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recStartTime = null, lastTsMin = -1, mediaRecorder = null, audioChunks = [], micBlobUrl = null;
     if (SpeechRec) {
       const rec = new SpeechRec();
       rec.continuous = true; rec.interimResults = true;
       rec.onresult = (e) => {
         let s = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) s += e.results[i][0].transcript + ' ';
-        if (s) { document.getElementById('sttOutput').value += s; updStt(); }
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) s += e.results[i][0].transcript + ' ';
+        }
+        if (s) {
+          if (document.getElementById('sttFillerClean').checked) {
+            s = s.replace(/\b(uh|um|ah|er|matlab|yaani)\b/gi, '').replace(/\s{2,}/g, ' ');
+          }
+          if (document.getElementById('sttVoiceCmd').checked) {
+            s = s.replace(/\bnew line\b/gi, '\n')
+                 .replace(/\bfull stop\b/gi, '.')
+                 .replace(/\bcomma\b/gi, ',')
+                 .replace(/\bquestion mark\b/gi, '?');
+          }
+          if (document.getElementById('sttAutoTs').checked && recStartTime) {
+            const elapsedSec = Math.floor((Date.now() - recStartTime) / 1000);
+            const bucket = Math.floor(elapsedSec / 30);
+            if (bucket > lastTsMin) {
+              lastTsMin = bucket;
+              const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+              const ss = String(elapsedSec % 60).padStart(2, '0');
+              s = `\n[${mm}:${ss}] ` + s.trimStart();
+            }
+          }
+          const out = document.getElementById('sttOutput');
+          out.value += s;
+          updStt();
+        }
       };
-      rec.onend = () => { document.getElementById('startRec').disabled = false; document.getElementById('stopRec').disabled = true; document.getElementById('recState').textContent = 'Idle'; };
-      document.getElementById('startRec').addEventListener('click', () => { rec.lang = document.getElementById('sttLang').value; rec.start(); document.getElementById('startRec').disabled = true; document.getElementById('stopRec').disabled = false; document.getElementById('recState').textContent = 'Listening...'; });
+      rec.onend = () => {
+        document.getElementById('startRec').disabled = false;
+        document.getElementById('stopRec').disabled = true;
+        document.getElementById('recState').textContent = 'Idle';
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      };
+      document.getElementById('startRec').addEventListener('click', async () => {
+        recStartTime = Date.now(); lastTsMin = -1;
+        rec.lang = document.getElementById('sttLang').value;
+        rec.start();
+        document.getElementById('startRec').disabled = true;
+        document.getElementById('stopRec').disabled = false;
+        document.getElementById('recState').textContent = 'Listening...';
+        if (document.getElementById('sttRecordAudio').checked && navigator.mediaDevices) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioChunks = [];
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = ev => audioChunks.push(ev.data);
+            mediaRecorder.onstop = () => {
+              const blob = new Blob(audioChunks, { type: 'audio/webm' });
+              if (micBlobUrl) URL.revokeObjectURL(micBlobUrl);
+              micBlobUrl = URL.createObjectURL(blob);
+              document.getElementById('dlMicAudioBtn').disabled = false;
+              stream.getTracks().forEach(t => t.stop());
+            };
+            mediaRecorder.start();
+          } catch {}
+        }
+      });
       document.getElementById('stopRec').addEventListener('click', () => rec.stop());
+      document.getElementById('dlMicAudioBtn').addEventListener('click', () => {
+        if (!micBlobUrl) return;
+        const a = document.createElement('a'); a.href = micBlobUrl; a.download = 'scriptchecklab-live-mic.webm'; a.click();
+      });
     }
 
-    // Tab 3: Text-to-Speech
+    // ==================== TAB 3: TEXT-TO-SPEECH ====================
     const loadVoices = () => document.getElementById('ttsVoice').innerHTML = speechSynthesis.getVoices().map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join('');
     speechSynthesis.onvoiceschanged = loadVoices; loadVoices();
-    document.getElementById('ttsRate').addEventListener('input', (e) => document.getElementById('ttsRateVal').textContent = parseFloat(e.target.value).toFixed(1) + 'x');
+    document.getElementById('ttsRate').addEventListener('input', e => document.getElementById('ttsRateVal').textContent = parseFloat(e.target.value).toFixed(1) + 'x');
     document.getElementById('speakBtn').addEventListener('click', () => {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(document.getElementById('ttsInput').value.trim());
