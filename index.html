@@ -481,9 +481,16 @@
         status.textContent = mode === 'transcribe'
           ? 'Done! Audio transcription completed successfully.'
           : 'Done! Draft script verified and corrected successfully.';
-      } catch (err) {
+     } catch (err) {
         status.className = 'ai-status error';
-        status.textContent = 'Error: ' + err.message;
+        const msg = err.message || '';
+        if (msg.toLowerCase().includes('unable to decode') || msg.toLowerCase().includes('decode')) {
+          status.innerHTML = '<strong>File too large or unsupported for browser compression.</strong><br/>Please compress this audio to <strong>~14 MB</strong> using <a href="https://www.freeconvert.com/audio-compressor" target="_blank" rel="noopener" style="color:#991b1b;text-decoration:underline;font-weight:600;">FreeConvert Audio Compressor (Free)</a> and re-upload it here. All spoken words remain safe!';
+        } else if (msg.toLowerCase().includes('payload') || msg.toLowerCase().includes('size') || msg.toLowerCase().includes('413')) {
+          status.innerHTML = '<strong>Audio file exceeds the AI upload limit.</strong><br/>Please compress it to <strong>14 MB or less</strong> using <a href="https://www.freeconvert.com/audio-compressor" target="_blank" rel="noopener" style="color:#991b1b;text-decoration:underline;font-weight:600;">FreeConvert</a> (or split the lecture into Part 1 &amp; Part 2) and try again.';
+        } else {
+          status.textContent = 'Error: ' + msg;
+        }
       } finally {
         tBtn.disabled = vBtn.disabled = false;
       }
