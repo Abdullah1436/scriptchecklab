@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scriptchecklab-v4';
+const CACHE_NAME = 'scriptchecklab-v6';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
