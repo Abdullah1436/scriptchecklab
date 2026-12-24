@@ -1,0 +1,9 @@
+{
+  "name": "ScriptCheckLab",
+  "short_name": "ScriptCheckLab",
+  "description": "Free online & offline audio-to-script, text-to-speech, and script verification tool.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5"
+}
